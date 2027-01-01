@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Imc 配置文件语法手册，包含完整示例、键名与作用域、字符串转义、数值、对象与数组、嵌套限制、EBNF 和错误排查。">
+<title>Imc 语法手册 · oime-imc</title>
+<!-- 语法依据为项目中的 SYNTAX.md。正文与代码均为静态 HTML，可离线阅读。 -->
+<script>document.documentElement.classList.add("js");try{if(localStorage.getItem("imc-theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}</script>
+<style>
+:root {
+  --background:#fff; --panel:#f8fafc; --border:#e3e8ef; --ink:#14223b; --text:#36465d;
+  --secondary-text:#5e6d83; --accent:#245adc; --tint:#e8f0ff; --soft:#f2f7ff; --edge:#d5e5ff;
+  --inline:#eef2f8; --token:#274c83; --header-height:66px; --sidebar-width:256px;
+  --monospace:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+}
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme:dark; --background:#101723; --panel:#151e2d; --border:#2a374b;
+    --ink:#f1f5ff; --text:#c5d1e2; --secondary-text:#a0b0c6; --accent:#8ab2ff; --tint:#223a65;
+    --soft:#182944; --edge:#284673; --inline:#202e44; --token:#afcbff;
+  }
+}
+* { box-sizing:border-box }
+body { margin:0; background:var(--background); color:var(--text); font:16px/1.85 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif }
+a { color:var(--accent); text-decoration:none }
+a:hover { text-decoration:underline; text-underline-offset:4px }
+button,input { font:inherit; color:inherit; background:none; padding:0; border:0 }
+button { display:inline-flex; align-items:center; justify-content:center; gap:6px; cursor:pointer; border-radius:7px }
+button:hover { background:var(--inline); color:var(--accent) }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+.skip { position:fixed; z-index:5; top:-100px; left:10px; background:var(--background); padding:8px }
+.skip:focus { top:8px }
+.icon { width:19px; height:19px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+.tool { width:36px; height:36px }
+.topbar { position:sticky; top:0; z-index:2; background:var(--background); border-bottom:1px solid var(--border) }
+.top-inner,.layout { max-width:1420px; margin:auto; display:flex }
+.top-inner { height:calc(var(--header-height) - 1px); padding:0 36px; align-items:center; gap:13px }
+.brand,.action-bar,.file,.toolbar,.back,.panel-title,.query,.shortcut-guide { display:flex; align-items:center }
+.brand { gap:10px; font-size:21px; font-weight:730; letter-spacing:-.6px; color:var(--ink) }
+.brand:hover,.back:hover,.permalink:hover,#navigation a:hover,#result-list a:hover { text-decoration:none }
+.logo { width:32px; height:32px }
+.version { padding:2px 7px; border-radius:6px; color:var(--secondary-text); background:var(--panel); border:1px solid var(--border); font:12px/1.45 var(--monospace) }
+.action-bar { margin-left:auto; color:var(--secondary-text); gap:6px }
+.find { background:var(--panel); border:1px solid var(--border); width:234px; height:37px; border-radius:9px; padding:0 9px 0 12px; font-size:14px; gap:9px }
+.find .icon { width:17px }
+kbd { font:12px/1.5 var(--monospace); border:1px solid var(--border); background:var(--background); padding:1px 5px; border-radius:5px }
+#shortcut { margin-left:auto }
+.divider { height:20px; width:1px; background:var(--border); margin:0 10px }
+.menu,.theme .icon-sun,[data-theme=dark] .icon-moon,html:not(.js) :is(.action-bar,.toolbar) { display:none }
+[data-theme=dark] .icon-sun { display:block }
+
+/* 目录和正文 */
+.sidebar { width:var(--sidebar-width); flex:none; position:sticky; top:var(--header-height); height:calc(100vh - var(--header-height)); height:calc(100dvh - var(--header-height)); overflow:auto; scrollbar-width:thin; border-right:1px solid var(--border); background:var(--panel) }
+#navigation { padding:24px 18px 32px 23px }
+.group { font-size:12px; font-weight:600; letter-spacing:.1em; color:var(--secondary-text); padding:0 12px 7px }
+.group:not(:first-child) { margin-top:21px }
+#navigation a { display:flex; gap:11px; align-items:center; position:relative; min-height:36px; padding:5px 10px 5px 13px; border-radius:7px; color:var(--text); font-size:14px; line-height:1.5 }
+#navigation .icon { width:17px; height:17px }
+#navigation small { font:11px var(--monospace); color:var(--secondary-text) }
+#navigation :is(.level-3,.level-4) { color:var(--secondary-text); min-height:31px; padding-left:41px }
+#navigation .level-4 { padding-left:57px; font-size:13px }
+#navigation :is(.level-3,.level-4)::before { position:absolute; content:""; inset:0 auto 0 21px; width:1px; background:var(--border) }
+#navigation a:hover { background:var(--inline); color:var(--ink) }
+#navigation a[aria-current] { background:var(--tint); color:var(--accent); font-weight:600 }
+#navigation a[aria-current]::before { background:var(--accent) }
+main { flex:1; min-width:0; padding:44px clamp(32px,6vw,92px) 0; overflow-wrap:anywhere }
+article,footer { max-width:900px; margin:auto }
+.entry { scroll-margin-top:calc(var(--header-height) + 23px); outline:none }
+.entry + .depth-2 { margin-top:48px; border-top:1px solid var(--border); padding-top:34px }
+.overview + .depth-2 { margin-top:33px; padding:0; border:none }
+.depth-3 { margin-top:31px }
+.depth-4 { margin-top:24px }
+.hero { display:flex; align-items:center; gap:12px }
+.intro { flex:1 }
+.art { width:32%; max-width:290px; flex:none; color:var(--accent) }
+.eyebrow { display:flex; gap:10px; align-items:center; color:var(--accent); font:600 12px/1.5 var(--monospace); letter-spacing:.12em; text-transform:uppercase }
+.eyebrow::before { content:""; width:25px; height:2px; background:currentColor }
+h1,h2,h3,h4 { color:var(--ink); line-height:1.45; margin:0 0 14px; font-weight:700 }
+h1 { font-size:clamp(36px,3.2vw,46px); letter-spacing:-.035em; margin:10px 0 12px; line-height:1.28 }
+h2,h3,h4 { display:flex; align-items:center; gap:10px }
+h2 { font-size:25px; margin-bottom:17px }
+h3 { font-size:21px }
+h4 { font-size:18px }
+.number { color:var(--accent); font:600 15px/1 var(--monospace); border-right:1px solid var(--border); padding:3px 12px 3px 0; margin-right:2px }
+.permalink { opacity:0; padding:4px; display:inline-flex; border-radius:4px }
+:is(h2,h3,h4):hover .permalink,.permalink:focus { opacity:1 }
+p,ul { margin:12px 0 }
+.intro p { margin:0; line-height:1.85 }
+.note { display:flex; align-items:flex-start; gap:11px; background:var(--soft); border:1px solid var(--edge); border-radius:10px; margin-top:24px; padding:13px 17px; font-size:14px; line-height:1.8 }
+.note .icon { color:var(--accent); margin-top:3px }
+ul { padding-left:1.4em }
+li { margin:5px 0; padding-left:3px }
+li::marker { color:var(--accent) }
+code,pre { font-family:var(--monospace) }
+:not(pre)>code { font-size:.9em; background:var(--inline); color:var(--token); padding:.13em .34em; border-radius:4px; white-space:break-spaces; box-decoration-break:clone; -webkit-box-decoration-break:clone }
+.table-wrap { overflow:auto; margin:17px 0; border:1px solid var(--border); border-radius:10px }
+table { border-collapse:collapse; width:100%; text-align:left; font-size:14px; line-height:1.8 }
+td,th { padding:11px 15px; vertical-align:top }
+th { background:var(--panel); color:var(--ink); font-weight:600 }
+td { border-top:1px solid var(--border) }
+tbody tr:hover { background:var(--soft) }
+footer { margin-top:54px; padding:23px 0 32px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; border-top:1px solid var(--border); color:var(--secondary-text); font-size:13px }
+.back { gap:4px }
+.back .icon { width:15px }
+
+/* 代码示例 */
+figure { margin:15px 0 21px; background:#111c30; color:#d9e4f6; overflow:hidden; border-radius:12px; border:1px solid #243048 }
+figcaption { display:flex; align-items:center; justify-content:space-between; height:45px; border-bottom:1px solid #2a3850; background:#19263c; padding:0 12px 0 19px; color:#ced9ea }
+.file { font:13px var(--monospace); gap:9px }
+.file .icon { color:#8dbaff; width:16px }
+.toolbar { gap:3px }
+.toolbar button { font-size:13px; padding:4px 9px; line-height:1.7; color:#c3cee0 }
+.toolbar button:hover { color:white; background:#2a3b56 }
+.toolbar .icon { width:15px; height:15px }
+.toolbar .icon-tick,.copy-success .icon-copy { display:none }
+.copy-success .icon-tick { color:#80edc4; display:block }
+pre { display:flex; margin:0; overflow-x:auto; padding:17px 21px 19px; font-size:14px; line-height:1.8; tab-size:4; color-scheme:dark }
+pre:focus-visible { outline-offset:-3px }
+pre code { padding-right:5px; flex:none }
+.line-number-list { user-select:none; -webkit-user-select:none; text-align:right; flex:none; min-width:2ch; margin-right:23px; color:#8797b1 }
+.comment { color:#96a7c1 }
+.key { color:#8dcaff }
+.str { color:#92e4c1 }
+.escape { color:#ffe19d }
+.operator { color:#b7c6df }
+.number-literal { color:#ffbe8b }
+.bool { color:#d2abff }
+
+/* 检索和移动目录 */
+body:has(dialog[open]) { overflow:hidden }
+dialog { background:var(--background); color:var(--text); border:1px solid var(--border); padding:0; border-radius:15px; box-shadow:0 18px 70px #06183833 }
+dialog::backdrop { background:#0a182c60; backdrop-filter:blur(3px) }
+#menu-dialog { margin:0; border-radius:0 15px 15px 0; width:295px; max-height:none; height:100%; overflow:auto }
+.panel-title,.query { padding:10px 15px 10px 21px; border-bottom:1px solid var(--border); gap:11px; color:var(--secondary-text) }
+.panel-title { position:sticky; top:0; z-index:1; justify-content:space-between; background:var(--background); color:var(--ink) }
+#search { margin:12vh auto auto; width:min(620px,94vw); max-height:80vh }
+#search[open] { display:flex; flex-direction:column }
+#query { flex:1; min-width:0; color:var(--ink); outline:none; line-height:2 }
+.query:focus-within { border-color:var(--accent) }
+#status { color:var(--secondary-text); padding:11px 20px 4px; font-size:13px }
+#result-list { overflow:auto; padding:4px 9px 10px }
+#result-list a { display:block; border-radius:8px; padding:8px 11px; color:var(--text); font-size:15px; font-weight:600 }
+#result-list small { display:block; font-weight:400; color:var(--secondary-text); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#result-list [aria-current] { background:var(--tint); color:var(--accent) }
+mark { color:var(--accent); background:none; font-weight:600; text-decoration:underline; text-underline-offset:3px }
+.shortcut-guide { gap:6px; font-size:12px; color:var(--secondary-text); border-top:1px solid var(--border); padding:10px 20px; background:var(--panel) }
+.shortcut-guide kbd:nth-child(n+3) { margin-left:10px }
+.toast { position:fixed; bottom:28px; left:50%; transform:translateX(-50%); background:var(--ink); color:var(--background); font-size:14px; border-radius:8px; padding:7px 16px; pointer-events:none }
+.toast:empty { display:none }
+
+@media screen and (max-width:1100px) {
+  :root { --sidebar-width:230px }
+  #navigation { padding-left:13px; padding-right:13px }
+  main { padding:35px 4vw 0 }
+  .top-inner { padding:0 24px }
+  .art { width:28% }
+}
+@media screen and (max-width:900px) {
+  :root { --header-height:59px }
+  .layout { display:block }
+  .js .sidebar { display:none }
+  .sidebar { position:static; height:auto; width:100%; border-right:0; border-bottom:1px solid var(--border) }
+  .js .menu { display:inline-flex }
+  .top-inner { gap:9px; padding:0 16px }
+  main { padding:32px 5vw 0 }
+  .art { width:30% }
+  #menu-dialog #navigation { padding:16px 19px 28px }
+  #menu-dialog #navigation a { min-height:40px; font-size:15px }
+}
+@media screen and (max-width:650px) {
+  .art,.divider,.find span,#shortcut,.shortcut-guide { display:none }
+  .top-inner { padding:0 10px; gap:7px }
+  .brand { font-size:18px; gap:7px }
+  .logo { height:26px; width:26px }
+  .action-bar { gap:1px }
+  .find { padding:0; border:0; background:none; width:36px }
+  .find .icon { width:19px }
+  .version { font-size:10px; padding:2px 5px }
+  body { font-size:15px }
+  h1 { font-size:34px }
+  h2 { font-size:22px; gap:8px }
+  .number { font-size:14px; padding-right:9px }
+  .note { margin-top:18px; padding:11px 13px; gap:9px }
+  .overview + .depth-2 { margin-top:26px }
+  .entry + .depth-2:not(#完整示例) { margin-top:36px; padding-top:26px }
+  figcaption { padding:0 7px 0 13px }
+  .toolbar button { padding:6px }
+  pre { padding:14px 13px; font-size:13px }
+  .line-number-list { margin-right:13px }
+  td,th { padding:9px 11px }
+  .compare,.compare tbody,.compare tr { display:block }
+  .compare thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  .compare tr { padding:9px 12px }
+  .compare tr + tr { border-top:1px solid var(--border) }
+  .compare tr:nth-child(even) { background:var(--panel) }
+  .compare td { display:grid; grid-template-columns:5.5em minmax(0,1fr); padding:3px 0; border:0 }
+  .compare td::before { content:attr(data-label); color:var(--secondary-text); font-size:13px; line-height:1.93 }
+  #search { margin-top:4vh; max-height:88dvh }
+}
+@media screen and (max-width:365px) {
+  .version,.toolbar .save span { display:none }
+}
+@media print {
+  @page { margin:16mm }
+  body,body:has(dialog[open]) { font-size:10.5pt; overflow:visible }
+  .topbar,.sidebar,.skip,.toolbar,.art,.permalink,.line-number-list,footer,.toast,dialog,#search[open],dialog::backdrop { display:none }
+  .layout,main,article { display:block; max-width:none; padding:0; margin:0 }
+  h1 { font-size:26pt }
+  h2 { font-size:17pt }
+  h2,h3,h4,figcaption,th { break-after:avoid }
+  tr,figure,.note,li { break-inside:avoid }
+  .entry + .depth-2 { margin-top:18pt; padding-top:12pt }
+  figure,.table-wrap { overflow:visible; border-color:var(--border) }
+  figure,figcaption,pre { background:white; color:#172134; border-color:var(--border) }
+  figcaption { height:24pt }
+  pre { display:block; font-size:9pt; line-height:1.5; padding:9pt 12pt; white-space:pre-wrap; overflow:visible }
+  pre span { color:inherit }
+  .comment { color:#526177 }
+  .key { color:#204d91 }
+  .str { color:#0d614c }
+  table { font-size:9pt }
+  td,th { padding:5pt 8pt }
+}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute"><defs><g id="icon-search"><circle cx="10.6" cy="10.6" r="7.2"/><path d="m16 16 5 5"/></g><g id="icon-print"><path d="M6 9V3h12v6M6 17H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 12h.1"/></g><g id="icon-moon"><path d="M20.8 14.3a9 9 0 0 1-11-11.1 9 9 0 1 0 11 11.1Z"/></g><g id="icon-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></g><g id="icon-info"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.1"/></g><g id="icon-copy"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/></g><g id="icon-tick"><path d="m4.5 12 5 5 10-10"/></g><g id="icon-menu"><path d="M4 6h16M4 12h16M4 18h16"/></g><g id="icon-close"><path d="m6 6 12 12m0-12L6 18"/></g><g id="icon-link"><path d="M10 14a5 5 0 0 0 7.4 0l3-3a5.2 5.2 0 0 0-7.4-7.4l-1.6 1.6M14 10a5 5 0 0 0-7.4 0l-3 3a5.2 5.2 0 0 0 7.4 7.4l1.6-1.6"/></g><g id="icon-up"><path d="M12 20V4m-7 7 7-7 7 7"/></g><g id="icon-download"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></g><g id="icon-file"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Zm0 0v6h6M8 13h8m-8 4h5"/></g><g id="icon-home"><rect x="3" y="3" width="7" height="7" rx="1.3"/><rect x="14" y="3" width="7" height="7" rx="1.3"/><rect x="3" y="14" width="7" height="7" rx="1.3"/><rect x="14" y="14" width="7" height="7" rx="1.3"/></g><g id="icon-code"><path d="m7 7-5 5 5 5M17 7l5 5-5 5M14 4 10 20"/></g><g id="icon-key"><circle cx="8" cy="15.5" r="5"/><path d="M11.5 12 20 3m-3 3 3.5 3.5M14 9l2 2"/></g><g id="icon-layer-stack"><path d="m12 3 10 5-10 5L2 8Zm-10 9 10 5 10-5M2 16l10 5 10-5"/></g><g id="icon-depth"><path d="M5 7v3a2 2 0 0 0 2 2h3m2 2v3a2 2 0 0 0 2 2h3"/><rect x="3" y="3" width="4" height="4" rx=".8"/><rect x="10" y="10" width="4" height="4" rx=".8"/><rect x="17" y="17" width="4" height="4" rx=".8"/></g><g id="icon-hash"><path d="M5 9h16M3 15h16M10 3 6 21M18 3l-4 18"/></g><g id="icon-brace-pair"><path d="M9 3H8a3 3 0 0 0-3 3v3a3 3 0 0 1-3 3 3 3 0 0 1 3 3v3a3 3 0 0 0 3 3h1m6-18h1a3 3 0 0 1 3 3v3a3 3 0 0 0 3 3 3 3 0 0 0-3 3v3a3 3 0 0 1-3 3h-1"/></g><g id="icon-error"><path d="M10.3 4.5 2.6 18a2 2 0 0 0 1.8 3h15.2a2 2 0 0 0 1.8-3L13.7 4.5a2 2 0 0 0-3.4 0ZM12 10v4m0 3v.1"/></g><g id="icon-enter"><path d="M20 5v8a2 2 0 0 1-2 2H4m5-5-5 5 5 5"/></g></defs></svg>
+<a href="#概览" class="skip">跳到正文</a>
+<header class="topbar">
+<div class="top-inner">
+<button class="tool menu" type="button" aria-label="打开目录" aria-haspopup="dialog"><svg class="icon icon-menu" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-menu"/></svg></button>
+<a class="brand" href="#概览" aria-label="oime-imc 语法概览"><svg class="logo" aria-hidden="true" viewBox="0 0 36 36" fill="none">
+<path fill="#234fc9" d="m2 23 16 8.4L34 23v4l-16 8.5L2 27Z"/>
+<path fill="#5385f8" d="m2 15 16 8.4L34 15v4.5l-16 8.4-16-8.4Z"/>
+<path fill="#3064e9" d="M1 10.8 18 1.6l17 9.2-17 9.1Z"/>
+<path fill="#fff" d="m11 10.8 7-3.8 7 3.8-7 3.7Z"/></svg>oime-imc</a>
+<span class="version">v0.0.1-alpha.0</span>
+<div class="action-bar">
+<button class="find" aria-label="搜索文档" aria-haspopup="dialog"><svg class="icon icon-search" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-search"/></svg><span>搜索文档</span><kbd id="shortcut">Ctrl K</kbd></button>
+<span class="divider"></span>
+<button class="tool print" title="打印或另存为 PDF" aria-label="打印或另存为 PDF"><svg class="icon icon-print" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-print"/></svg></button>
+<button class="tool theme" title="切换深色模式" aria-label="切换深色模式"><svg class="icon icon-moon" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-moon"/></svg><svg class="icon icon-sun" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-sun"/></svg></button>
+</div>
+</div>
+</header>
+<div class="layout">
+<aside class="sidebar"><nav id="navigation" aria-label="文档目录">
+<div class="group">入门</div>
+<a href="#概览" class="level-2"><svg class="icon icon-home" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-home"/></svg>语法概览</a>
+<a href="#完整示例" class="level-2"><svg class="icon icon-code" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-code"/></svg>完整示例</a>
+<a href="#文档结构" class="level-2"><svg class="icon icon-file" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-file"/></svg>文档结构</a>
+<div class="group">语法规则</div>
+<a href="#键" class="level-2"><svg class="icon icon-key" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-key"/></svg>键</a>
+<a href="#作用域与顺序" class="level-3">作用域与顺序</a>
+<a href="#值类型" class="level-2"><svg class="icon icon-layer-stack" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-layer-stack"/></svg>值类型</a>
+<a href="#字符串" class="level-3">字符串</a>
+<a href="#双引号普通字符串" class="level-4">双引号普通字符串</a>
+<a href="#单引号原始字符串" class="level-4">单引号原始字符串</a>
+<a href="#整数" class="level-3">整数</a>
+<a href="#浮点数" class="level-3">浮点数</a>
+<a href="#布尔" class="level-3">布尔</a>
+<a href="#对象" class="level-3">对象</a>
+<a href="#数组" class="level-3">数组</a>
+<a href="#嵌套深度限制" class="level-2"><svg class="icon icon-depth" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-depth"/></svg>嵌套深度限制</a>
+<a href="#注释和空白" class="level-2"><svg class="icon icon-hash" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-hash"/></svg>注释和空白</a>
+<div class="group">参考</div>
+<a href="#语法摘要" class="level-2"><svg class="icon icon-brace-pair" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-brace-pair"/></svg>语法摘要 <small>EBNF</small></a>
+<a href="#常见错误与类型误用" class="level-2"><svg class="icon icon-error" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-error"/></svg>常见错误与类型误用</a>
+</nav></aside>
+<main>
+<article aria-label="Imc 语法手册">
+<section class="entry overview" id="概览" tabindex="-1">
+<div class="hero">
+<div class="intro">
+<div class="eyebrow" lang="en">Syntax Reference</div>
+<h1>Imc 语法手册</h1>
+<p>Imc 是一种面向配置文件的文本格式，配置文件通常使用 <code>.imc</code> 扩展名。文档由有序键值对组成，支持字符串、整数、浮点数、布尔、对象和数组。</p>
+</div>
+<svg class="art" viewBox="0 0 300 174" fill="none" aria-hidden="true">
+<defs>
+  <linearGradient id="plate" x1="0" y1="0" x2=".78" y2="1">
+    <stop stop-color="#689fff"/><stop offset="1" stop-color="#2358e5"/>
+  </linearGradient>
+  <linearGradient id="edge"><stop stop-color="#3b78ee"/><stop offset=".51" stop-color="#2856d8"/><stop offset="1" stop-color="#1742ae"/></linearGradient>
+  <pattern id="dot-grid" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="1" fill="#6694ec"/></pattern>
+  <path id="layer" d="M85 48Q78 44 85 40L150 6Q157 2 164 6L229 40Q236 44 229 48L164 82Q157 86 150 82Z"/>
+  <path id="side" d="M81.5 44V52Q81.5 54 85 56L150 90Q157 94 164 90L229 56Q232.5 54 232.5 52V44L157 82Z"/>
+</defs>
+<rect width="300" height="174" fill="url(#dot-grid)" opacity=".32"/>
+<g stroke="#6a9df6" stroke-linejoin="round">
+  <path d="M14 91 157 164 288 96M37 54 157 117 285 50M69 148 279 38M14 71 117 17" stroke-dasharray="3 4" opacity=".55"/>
+  <path d="M25 121 100 82M212 74 268 103M216 40 258 18"/>
+  <g fill="currentColor" stroke="none"><circle cx="25" cy="121" r="3"/><circle cx="268" cy="103" r="3"/><circle cx="258" cy="18" r="2.5"/></g>
+  <use href="#side" y="56" fill="#80afff" opacity=".55"/>
+  <use href="#layer" y="56" fill="#9bc7ff" fill-opacity=".42"/>
+  <use href="#side" y="28" fill="#689dff" opacity=".85"/>
+  <use href="#layer" y="28" fill="#9bc6ff" fill-opacity=".86"/>
+  <use href="#side" fill="url(#edge)" stroke="none"/>
+  <use href="#layer" fill="url(#plate)" stroke="#487eef"/>
+</g>
+<g stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" transform="matrix(1 .52 -1 .52 157 44)">
+  <path id="brace" d="M-10-17H-13Q-18-17-18-12V-6Q-18 0-24 0Q-18 0-18 6V12Q-18 17-13 17H-10"/>
+  <use href="#brace" transform="scale(-1 1)"/>
+</g>
+</svg>
+</div>
+<div class="note"><svg class="icon icon-info" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-info"/></svg><div>文件请使用不带 BOM 的 UTF-8 编码。解析器会把文件开头的 BOM（U+FEFF）当作非法键字符，报错位置为第 1 行第 1 列。</div></div>
+</section>
+<section id="完整示例" aria-labelledby="title-完整示例" class="entry depth-2" tabindex="-1">
+<h2 id="title-完整示例"><span class="number" aria-hidden="true">01</span>完整示例<a class="permalink" href="#完整示例" aria-label="定位到完整示例"><svg class="icon icon-link" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-link"/></svg></a></h2>
+<figure class="sample with-line-number">
+<figcaption><span class="file"><svg class="icon icon-file" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-file"/></svg><span>example.imc</span></span><span class="toolbar"><button class="save" type="button" title="下载 example.imc"><svg class="icon icon-download" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-download"/></svg><span>下载</span></button><button type="button" class="copy" aria-label="复制example.imc代码"><svg class="icon icon-copy" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-copy"/></svg><svg class="icon icon-tick" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-tick"/></svg><span>复制</span></button></span></figcaption>
+<pre tabindex="0" aria-label="example.imc 示例"><span class="line-number-list" aria-hidden="true">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22&#10;23&#10;24&#10;25&#10;26&#10;27&#10;28</span><code class="language-imc"><span class="comment"># 应用基本信息</span>
+<span class="key">name</span> <span class="operator">=</span> <span class="str">"demo"</span>
+<span class="key">data_dir</span> <span class="operator">=</span> <span class="str">'C:\Users\demo\data'</span>
+<span class="key">version</span> <span class="operator">=</span> <span class="str">"2026.08"</span>
+<span class="key">enabled</span> <span class="operator">=</span> <span class="bool">true</span>
+<span class="key">max_items</span> <span class="operator">=</span> <span class="number-literal">100</span>
+<span class="key">threshold</span> <span class="operator">=</span> <span class="number-literal">0.75</span>
+
+<span class="comment"># 数组的直接元素必须属于同一种类型</span>
+<span class="key">columns</span> <span class="operator">=</span> [<span class="str">"text"</span>, <span class="str">"code"</span>, <span class="str">"weight"</span>]
+
+<span class="comment"># 用花括号定义对象，成员的值也可以是对象</span>
+<span class="key">server</span> <span class="operator">=</span> {
+    <span class="key">host</span> <span class="operator">=</span> <span class="str">"127.0.0.1"</span>,
+    <span class="key">port</span> <span class="operator">=</span> <span class="number-literal">8080</span>,
+    <span class="key">tls</span> <span class="operator">=</span> { <span class="key">enabled</span> <span class="operator">=</span> <span class="bool">true</span> },
+}
+
+<span class="comment"># 对象和数组可以跨行，并允许尾逗号</span>
+<span class="key">window</span> <span class="operator">=</span> {
+    <span class="key">width</span> <span class="operator">=</span> <span class="number-literal">1280</span>,
+    <span class="key">height</span> <span class="operator">=</span> <span class="number-literal">720</span>,
+}
+
+<span class="key">tables</span> <span class="operator">=</span> [
+    { <span class="key">name</span> <span class="operator">=</span> <span class="str">"base"</span>, <span class="key">enabled</span> <span class="operator">=</span> <span class="bool">true</span> },
+    { <span class="key">name</span> <span class="operator">=</span> <span class="str">"extra"</span>, <span class="key">enabled</span> <span class="operator">=</span> <span class="bool">false</span> },
+]</code></pre>
+</figure>
+</section>
+<section id="文档结构" aria-labelledby="title-文档结构" class="entry depth-2" tabindex="-1">
+<h2 id="title-文档结构"><span class="number" aria-hidden="true">02</span>文档结构<a class="permalink" href="#文档结构" aria-label="定位到文档结构"><svg class="icon icon-link" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-link"/></svg></a></h2>
+<p>顶层直接写 <code>key = value</code>，不能用花括号包裹整个文档。每个顶层键值对从新的一行开始，值为对象或数组时可以跨行。空文档和只包含空白或注释的文档也合法。</p>
+<figure class="sample">
+<figcaption><span class="file"><svg class="icon icon-code" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-code"/></svg><span>IMC</span></span><span class="toolbar"><button type="button" class="copy" aria-label="复制IMC代码"><svg class="icon icon-copy" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-copy"/></svg><svg class="icon icon-tick" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-tick"/></svg><span>复制</span></button></span></figcaption>
+<pre tabindex="0" aria-label="IMC 示例"><code class="language-imc"><span class="key">name</span> <span class="operator">=</span> <span class="str">"demo"</span> <span class="comment"># 行尾注释</span>
+<span class="key">count</span> <span class="operator">=</span> <span class="number-literal">10</span></code></pre>
+</figure>
+<p>键、<code>=</code> 和值的第一个字符必须在同一行。<code>=</code> 两侧的空格或制表符可以省略，<code>name="demo"</code> 与 <code>name = "demo"</code> 等价。不能在 <code>name =</code> 后换行再写 <code>"demo"</code>。最后一行可以没有换行符。</p>
+<div class="table-wrap"><table class="compare"><thead><tr><th scope="col">位置</th><th scope="col">相邻项的分隔方式</th><th scope="col">允许尾逗号</th></tr></thead>
+<tbody>
+<tr><td data-label="位置"><span>文档顶层</span></td><td data-label="相邻项的分隔方式"><span>换行</span></td><td data-label="允许尾逗号"><span>否</span></td></tr>
+<tr><td data-label="位置"><span>对象内部</span></td><td data-label="相邻项的分隔方式"><span>逗号，换行不能代替逗号</span></td><td data-label="允许尾逗号"><span>是</span></td></tr>
+<tr><td data-label="位置"><span>数组内部</span></td><td data-label="相邻项的分隔方式"><span>逗号，换行不能代替逗号</span></td><td data-label="允许尾逗号"><span>是</span></td></tr>
+</tbody></table></div>
+<p>非空对象和数组的最后一项后面最多允许一个逗号。开头或连续出现的逗号表示缺项。数组缺少元素时（如 <code>[,1]</code>、<code>[1,,2]</code>）报 <code>ExpectValue</code>，对象缺少成员时（如 <code>{a=1,,}</code>）报 <code>InvalidKeyCharacter</code>，都指向多余的逗号。</p>
+<p>嵌套时先闭合最内层容器。若在可以结束容器的位置写错右括号，解析器会在该字符处报告 <code>DelimiterMismatch</code>。例如 <code>items = [{ id = 1 ]</code> 需要先用 <code>}</code> 闭合对象，再用 <code>]</code> 闭合数组。字符串和注释内的括号不参与配对。</p>
+</section>
+<section id="键" aria-labelledby="title-键" class="entry depth-2" tabindex="-1">
+<h2 id="title-键"><span class="number" aria-hidden="true">03</span>键<a class="permalink" href="#键" aria-label="定位到键"><svg class="icon icon-link" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-link"/></svg></a></h2>
+<p>键名的首字符只允许 ASCII 字母 <code>a-z</code>、<code>A-Z</code>、下划线 <code>_</code> 或美元符号 <code>$</code>。后续字符还可以使用 ASCII 数字 <code>0-9</code>。键区分大小写，<code>Name</code> 和 <code>name</code> 是两个不同的键。</p>
+<figure class="sample with-line-number">
+<figcaption><span class="file"><svg class="icon icon-code" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-code"/></svg><span>IMC</span></span><span class="toolbar"><button type="button" class="copy" aria-label="复制IMC代码"><svg class="icon icon-copy" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-copy"/></svg><svg class="icon icon-tick" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-tick"/></svg><span>复制</span></button></span></figcaption>
+<pre tabindex="0" aria-label="IMC 示例"><span class="line-number-list" aria-hidden="true">1&#10;2&#10;3&#10;4&#10;5</span><code class="language-imc"><span class="key">name</span> <span class="operator">=</span> <span class="str">"demo"</span>
+<span class="key">app_name</span> <span class="operator">=</span> <span class="str">"demo"</span>
+<span class="key">_private</span> <span class="operator">=</span> <span class="bool">true</span>
+<span class="key">$schema</span> <span class="operator">=</span> <span class="str">"demo"</span>
+<span class="key">key2</span> <span class="operator">=</span> <span class="str">"demo"</span></code></pre>
+</figure>
+<p>键名不能加引号、使用转义或包含点号和连字符。<code>1name</code>、<code>app-name</code> 和 <code>app.name</code> 都不合法。要在 <code>app</code> 中定义成员 <code>name</code>，应写成 <code>app = { name = "demo" }</code>。这条规则适用于文档顶层和所有嵌套对象。</p>
+</section>
+<section id="作用域与顺序" aria-labelledby="title-作用域与顺序" class="entry depth-3" tabindex="-1">
+<h3 id="title-作用域与顺序">作用域与顺序<a class="permalink" href="#作用域与顺序" aria-label="定位到作用域与顺序"><svg class="icon icon-link" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-link"/></svg></a></h3>
+<p><strong>同一作用域内的键名必须唯一。</strong> 文档顶层和每个对象都有各自的作用域。不同对象可以使用相同的键名，成员按各自在源文本中的出现顺序保存。</p>
+<figure class="sample">
+<figcaption><span class="file"><svg class="icon icon-code" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-code"/></svg><span>IMC</span></span><span class="toolbar"><button type="button" class="copy" aria-label="复制IMC代码"><svg class="icon icon-copy" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-copy"/></svg><svg class="icon icon-tick" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-tick"/></svg><span>复制</span></button></span></figcaption>
+<pre tabindex="0" aria-label="IMC 示例"><code class="language-imc"><span class="key">name</span> <span class="operator">=</span> <span class="str">"demo"</span>
+<span class="key">primary</span> <span class="operator">=</span> { <span class="key">name</span> <span class="operator">=</span> <span class="str">"main"</span>, <span class="key">port</span> <span class="operator">=</span> <span class="number-literal">8080</span> }
+<span class="key">backup</span> <span class="operator">=</span> { <span class="key">name</span> <span class="operator">=</span> <span class="str">"standby"</span>, <span class="key">port</span> <span class="operator">=</span> <span class="number-literal">8081</span> }</code></pre>
+</figure>
+<p>顶层成员依次为 <code>name</code>、<code>primary</code>、<code>backup</code>。<code>primary</code> 和 <code>backup</code> 内的成员顺序都是 <code>name</code>、<code>port</code>。在 Rust 中用 <code>document.get("primary").and_then(|server| server.get("port"))</code> 逐层读取主服务器端口。</p>
+<p>同一个键只能赋值一次，即使两次的值相同或都是对象。先写 <code>app = {}</code>，下一行再写 <code>app = { name = "demo" }</code> 会在第二个 <code>app</code> 处报告 <code>DuplicateKey("app")</code>。请把对象的全部成员写在同一对花括号内。</p>
+</section>
+<section id="值类型" aria-labelledby="title-值类型" class="entry depth-2" tabindex="-1">
+<h2 id="title-值类型"><span class="number" aria-hidden="true">04</span>值类型<a class="permalink" href="#值类型" aria-label="定位到值类型"><svg class="icon icon-link" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-link"/></svg></a></h2>
+<p>Imc 的六种值对应 Rust 的 <code>Value</code> 枚举。</p>
+<div class="table-wrap"><table class="compare"><thead><tr><th scope="col">类型</th><th scope="col">示例</th><th scope="col">Rust 表示</th></tr></thead>
+<tbody>
+<tr><td data-label="类型"><span>字符串</span></td><td data-label="示例"><span><code>"hello"</code> 或 <code>'hi'</code></span></td><td data-label="Rust 表示"><span><code>Value::String(String)</code></span></td></tr>
+<tr><td data-label="类型"><span>整数</span></td><td data-label="示例"><span><code>42</code></span></td><td data-label="Rust 表示"><span><code>Value::Integer(i64)</code></span></td></tr>
+<tr><td data-label="类型"><span>浮点数</span></td><td data-label="示例"><span><code>3.14</code></span></td><td data-label="Rust 表示"><span><code>Value::Float(f64)</code></span></td></tr>
+<tr><td data-label="类型"><span>布尔</span></td><td data-label="示例"><span><code>true</code></span></td><td data-label="Rust 表示"><span><code>Value::Boolean(bool)</code></span></td></tr>
+<tr><td data-label="类型"><span>对象</span></td><td data-label="示例"><span><code>{ name = "demo" }</code></span></td><td data-label="Rust 表示"><span><code>Value::Object(Vec&lt;(String, Value)&gt;)</code></span></td></tr>
+<tr><td data-label="类型"><span>数组</span></td><td data-label="示例"><span><code>["a", "b"]</code></span></td><td data-label="Rust 表示"><span><code>Value::Array(Vec&lt;Value&gt;)</code></span></td></tr>
+</tbody></table></div>
+<p>不带引号的标量称为裸值，只允许整数、浮点数和布尔值。Imc 没有 <code>null</code>、日期或二进制字面量。</p>
+<p>裸值在空格、制表符、换行、逗号、<code>}</code>、<code>]</code>、<code>#</code>、<code>/*</code> 或文件结尾处结束。例如 <code>timeout = 80/*毫秒*/</code> 中的值是整数 <code>80</code>，而 <code>timeout = 80ms</code> 会把整个 <code>80ms</code> 当作非法裸值。带单位的文本请写成 <code>'80ms'</code>。</p>
+</section>
+<section id="字符串" aria-labelledby="title-字符串" class="entry depth-3" tabindex="-1">
+<h3 id="title-字符串">字符串<a class="permalink" href="#字符串" aria-label="定位到字符串"><svg class="icon icon-link" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-link"/></svg></a></h3>
+<p>字符串必须用双引号或单引号包裹。双引号普通字符串和单引号原始字符串都解析为 <code>Value::String</code>，可以在同一个数组中混用。解析器不会将引号内的内容推断为数字或布尔值。</p>
+<figure class="sample with-line-number">
+<figcaption><span class="file"><svg class="icon icon-code" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-code"/></svg><span>IMC</span></span><span class="toolbar"><button type="button" class="copy" aria-label="复制IMC代码"><svg class="icon icon-copy" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-copy"/></svg><svg class="icon icon-tick" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-tick"/></svg><span>复制</span></button></span></figcaption>
+<pre tabindex="0" aria-label="IMC 示例"><span class="line-number-list" aria-hidden="true">1&#10;2&#10;3&#10;4&#10;5&#10;6</span><code class="language-imc"><span class="key">text_true</span> <span class="operator">=</span> <span class="str">"true"</span>
+<span class="key">text_number</span> <span class="operator">=</span> <span class="str">'42'</span>
+<span class="key">leading_zero</span> <span class="operator">=</span> <span class="str">"001"</span>
+<span class="key">version</span> <span class="operator">=</span> <span class="str">"1.0"</span>
+<span class="key">empty</span> <span class="operator">=</span> <span class="str">''</span>
+<span class="key">names</span> <span class="operator">=</span> [<span class="str">"base"</span>, <span class="str">'extra'</span>]</code></pre>
+</figure>
+<p>两种字符串都只能写在一行内。制表符 U+0009 可以直接出现。要在值中保留换行，用双引号写成 <code>"第一行\n第二行"</code>。</p>
+<p>在转义序列之外直接写入 U+0000 至 U+0008、U+000A 至 U+001F 或 U+007F，解析器会在该字符处报告 <code>RawControlCharacter</code>。双引号中，反斜杠后紧跟控制字符会触发 <code>InvalidEscape</code>，而 <code>\u</code> 或 <code>\U</code> 所需的十六进制数字中出现控制字符会触发 <code>InvalidUnicodeEscape</code>。这两种转义错误都指向反斜杠。</p>
+</section>
+<section id="双引号普通字符串" aria-labelledby="title-双引号普通字符串" class="entry depth-4" tabindex="-1">
+<h4 id="title-双引号普通字符串">双引号普通字符串<a class="permalink" href="#双引号普通字符串" aria-label="定位到双引号普通字符串"><svg class="icon icon-link" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-link"/></svg></a></h4>
+<p>双引号字符串只支持下表中的转义。单引号可以直接写入双引号字符串，写成 <code>\'</code> 会触发 <code>InvalidEscape</code>。</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">转义</th><th scope="col">结果</th></tr></thead>
+<tbody>
+<tr><td data-label="转义"><span><code>\b</code></span></td><td data-label="结果"><span>退格 U+0008</span></td></tr>
+<tr><td data-label="转义"><span><code>\t</code></span></td><td data-label="结果"><span>制表符 U+0009</span></td></tr>
+<tr><td data-label="转义"><span><code>\n</code></span></td><td data-label="结果"><span>换行 U+000A</span></td></tr>
+<tr><td data-label="转义"><span><code>\f</code></span></td><td data-label="结果"><span>换页 U+000C</span></td></tr>
+<tr><td data-label="转义"><span><code>\r</code></span></td><td data-label="结果"><span>回车 U+000D</span></td></tr>
+<tr><td data-label="转义"><span><code>\"</code></span></td><td data-label="结果"><span>双引号</span></td></tr>
+<tr><td data-label="转义"><span><code>\\</code></span></td><td data-label="结果"><span>反斜杠</span></td></tr>
+<tr><td data-label="转义"><span><code>\uXXXX</code></span></td><td data-label="结果"><span>4 位十六进制 Unicode 标量值</span></td></tr>
+<tr><td data-label="转义"><span><code>\UXXXXXXXX</code></span></td><td data-label="结果"><span>8 位十六进制 Unicode 标量值</span></td></tr>
+</tbody></table></div>
+<figure class="sample">
+<figcaption><span class="file"><svg class="icon icon-code" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-code"/></svg><span>IMC</span></span><span class="toolbar"><button type="button" class="copy" aria-label="复制IMC代码"><svg class="icon icon-copy" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-copy"/></svg><svg class="icon icon-tick" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-tick"/></svg><span>复制</span></button></span></figcaption>
+<pre tabindex="0" aria-label="IMC 示例"><code class="language-imc"><span class="key">message</span> <span class="operator">=</span> <span class="str">"line 1<span class="escape">\n</span>line 2"</span>
+<span class="key">path</span> <span class="operator">=</span> <span class="str">"C:<span class="escape">\\</span>Users<span class="escape">\\</span>demo"</span>
+<span class="key">unicode</span> <span class="operator">=</span> <span class="str">"<span class="escape">\u4E2D</span><span class="escape">\U0001F600</span>"</span></code></pre>
+</figure>
+<p><code>\u</code> 和 <code>\U</code> 转义必须表示合法的 Unicode 标量值。代理项 <code>U+D800</code> 至 <code>U+DFFF</code> 以及大于 <code>U+10FFFF</code> 的值非法。补充平面字符应使用例如 <code>\U0001F600</code> 的 8 位形式，不能使用 UTF-16 代理项对。</p>
+</section>
+<section id="单引号原始字符串" aria-labelledby="title-单引号原始字符串" class="entry depth-4" tabindex="-1">
+<h4 id="title-单引号原始字符串">单引号原始字符串<a class="permalink" href="#单引号原始字符串" aria-label="定位到单引号原始字符串"><svg class="icon icon-link" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-link"/></svg></a></h4>
+<p>原始字符串从单引号开始，遇到下一个单引号就结束。反斜杠没有转义作用，即使紧挨着结束引号也会保留。双引号和 <code>#</code> 可以直接写在其中。</p>
+<figure class="sample with-line-number">
+<figcaption><span class="file"><svg class="icon icon-code" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-code"/></svg><span>IMC</span></span><span class="toolbar"><button type="button" class="copy" aria-label="复制IMC代码"><svg class="icon icon-copy" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-copy"/></svg><svg class="icon icon-tick" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-tick"/></svg><span>复制</span></button></span></figcaption>
+<pre tabindex="0" aria-label="IMC 示例"><span class="line-number-list" aria-hidden="true">1&#10;2&#10;3&#10;4&#10;5</span><code class="language-imc"><span class="key">path</span> <span class="operator">=</span> <span class="str">'C:\Users\demo\'</span>    <span class="comment"># 保留末尾的反斜杠</span>
+<span class="key">pattern</span> <span class="operator">=</span> <span class="str">'^\d{4}-\d{2}$'</span>
+<span class="key">message</span> <span class="operator">=</span> <span class="str">'他说 "你好" #1'</span>
+<span class="key">literal</span> <span class="operator">=</span> <span class="str">'\n'</span>             <span class="comment"># 反斜杠和字母 n</span>
+<span class="key">newline</span> <span class="operator">=</span> <span class="str">"<span class="escape">\n</span>"</span>             <span class="comment"># 一个换行字符</span></code></pre>
+</figure>
+<p>原始字符串中不能用 <code>\'</code> 或连续两个单引号表示单引号。内容包含单引号时，请改用双引号字符串，例如 <code>message = "it's ok"</code>。</p>
+</section>
+<section id="整数" aria-labelledby="title-整数" class="entry depth-3" tabindex="-1">
+<h3 id="title-整数">整数<a class="permalink" href="#整数" aria-label="定位到整数"><svg class="icon icon-link" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-link"/></svg></a></h3>
+<p>整数由可选的正负号和至少一位 ASCII 数字（<code>0</code> 至 <code>9</code>）组成。<code>1_000</code>、<code>0xFF</code> 和 <code>0b101</code> 均不合法。</p>
+<figure class="sample">
+<figcaption><span class="file"><svg class="icon icon-code" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-code"/></svg><span>IMC</span></span><span class="toolbar"><button type="button" class="copy" aria-label="复制IMC代码"><svg class="icon icon-copy" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-copy"/></svg><svg class="icon icon-tick" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-tick"/></svg><span>复制</span></button></span></figcaption>
+<pre tabindex="0" aria-label="IMC 示例"><code class="language-imc"><span class="key">zero</span> <span class="operator">=</span> <span class="number-literal">0</span>
+<span class="key">positive</span> <span class="operator">=</span> <span class="number-literal">42</span>
+<span class="key">explicit_positive</span> <span class="operator">=</span> <span class="number-literal">+42</span>
+<span class="key">negative</span> <span class="operator">=</span> <span class="number-literal">-3</span></code></pre>
+</figure>
+<p>整数范围为 <code>-9223372036854775808</code> 至 <code>9223372036854775807</code>，含两端。超出 <code>i64</code> 范围的整数字面量会触发 <code>InvalidBareValue</code>，解析器不会自动将它转为浮点数。</p>
+<p>整数禁止前导零。忽略可选的正负号后，多位整数的首位必须是 <code>1</code> 至 <code>9</code>。<code>0</code>、<code>+0</code> 和 <code>-0</code> 合法，<code>00</code>、<code>007</code> 和 <code>-003</code> 会触发 <code>InvalidBareValue</code>。要完整保留前导零或超大整数的原文，请使用字符串。</p>
+<figure class="sample">
+<figcaption><span class="file"><svg class="icon icon-code" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-code"/></svg><span>IMC</span></span><span class="toolbar"><button type="button" class="copy" aria-label="复制IMC代码"><svg class="icon icon-copy" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-copy"/></svg><svg class="icon icon-tick" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-tick"/></svg><span>复制</span></button></span></figcaption>
+<pre tabindex="0" aria-label="IMC 示例"><code class="language-imc"><span class="key">employee_id</span> <span class="operator">=</span> <span class="str">'007'</span>
+<span class="key">large_id</span> <span class="operator">=</span> <span class="str">"18446744073709551615"</span></code></pre>
+</figure>
+</section>
+<section id="浮点数" aria-labelledby="title-浮点数" class="entry depth-3" tabindex="-1">
+<h3 id="title-浮点数">浮点数<a class="permalink" href="#浮点数" aria-label="定位到浮点数"><svg class="icon icon-link" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-link"/></svg></a></h3>
+<p>浮点数用十进制小数表示。开头可以带一个 <code>+</code> 或 <code>-</code>，小数点 <code>.</code> 两侧都必须至少有一位 ASCII 数字（<code>0</code> 至 <code>9</code>）。不支持科学计数法（<code>e</code> 或 <code>E</code>）。</p>
+<figure class="sample">
+<figcaption><span class="file"><svg class="icon icon-code" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-code"/></svg><span>IMC</span></span><span class="toolbar"><button type="button" class="copy" aria-label="复制IMC代码"><svg class="icon icon-copy" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-copy"/></svg><svg class="icon icon-tick" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-tick"/></svg><span>复制</span></button></span></figcaption>
+<pre tabindex="0" aria-label="IMC 示例"><code class="language-imc"><span class="key">ratio</span> <span class="operator">=</span> <span class="number-literal">0.25</span>
+<span class="key">offset</span> <span class="operator">=</span> <span class="number-literal">-0.2</span>
+<span class="key">gain</span> <span class="operator">=</span> <span class="number-literal">+12.50</span>
+<span class="key">whole_float</span> <span class="operator">=</span> <span class="number-literal">5.0</span></code></pre>
+</figure>
+<p>以下写法都会触发 <code>InvalidBareValue</code>。错误位置指向数值开头，包括开头的正负号。</p>
+<div class="table-wrap"><table class="compare"><thead><tr><th scope="col">非法写法</th><th scope="col">原因</th><th scope="col">改为浮点数</th></tr></thead>
+<tbody>
+<tr><td data-label="非法写法"><span><code>5.</code></span></td><td data-label="原因"><span>缺少小数部分</span></td><td data-label="改为浮点数"><span><code>5.0</code></span></td></tr>
+<tr><td data-label="非法写法"><span><code>.5</code></span></td><td data-label="原因"><span>缺少整数部分</span></td><td data-label="改为浮点数"><span><code>0.5</code></span></td></tr>
+<tr><td data-label="非法写法"><span><code>-.5</code></span></td><td data-label="原因"><span>缺少整数部分</span></td><td data-label="改为浮点数"><span><code>-0.5</code></span></td></tr>
+<tr><td data-label="非法写法"><span><code>-01.25</code></span></td><td data-label="原因"><span>整数部分有前导零</span></td><td data-label="改为浮点数"><span><code>-1.25</code></span></td></tr>
+<tr><td data-label="非法写法"><span><code>1e3</code></span></td><td data-label="原因"><span>使用了指数</span></td><td data-label="改为浮点数"><span><code>1000.0</code></span></td></tr>
+<tr><td data-label="非法写法"><span><code>-2.5E-2</code></span></td><td data-label="原因"><span>使用了指数</span></td><td data-label="改为浮点数"><span><code>-0.025</code></span></td></tr>
+</tbody></table></div>
+<p>小数的整数部分同样禁止前导零。<code>00.5</code> 和 <code>005.00</code> 不合法。小数点后的零不受限制，<code>0.005</code>、<code>0.00</code> 和 <code>5.00</code> 都合法。</p>
+<p>版本号等需要保留前导零的文本应写成字符串，例如 <code>version = '005.00'</code>。需要同时取得数值和原始写法时，可用 <code>parse_with_span_list()</code> 解析 <code>rate = +5.00</code>。读取浮点值得到 <code>5.0</code>，按第一个区间截取输入可得到 <code>+5.00</code>。</p>
+<p>解析结果必须是有限的 <code>f64</code>。<code>NaN</code>、<code>inf</code> 和溢出为无穷大的小数都会触发 <code>InvalidBareValue</code>。浮点数按 <code>f64</code> 的精度舍入，极小的值可能舍入为零。</p>
+<p><code>5</code> 是整数，<code>5.0</code> 是浮点数。将旧配置中的 <code>1e3</code> 改写为 <code>1000.0</code> 可以保留浮点类型。例如，浮点数<a href="#数组">数组</a>应写成 <code>[0.25, 1000.0]</code>，写成 <code>[0.25, 1000]</code> 会触发 <code>ArrayElementTypeMismatch</code>。</p>
+</section>
+<section id="布尔" aria-labelledby="title-布尔" class="entry depth-3" tabindex="-1">
+<h3 id="title-布尔">布尔<a class="permalink" href="#布尔" aria-label="定位到布尔"><svg class="icon icon-link" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-link"/></svg></a></h3>
+<p>布尔值只接受全小写的 <code>true</code> 和 <code>false</code>。</p>
+<figure class="sample">
+<figcaption><span class="file"><svg class="icon icon-code" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-code"/></svg><span>IMC</span></span><span class="toolbar"><button type="button" class="copy" aria-label="复制IMC代码"><svg class="icon icon-copy" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-copy"/></svg><svg class="icon icon-tick" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-tick"/></svg><span>复制</span></button></span></figcaption>
+<pre tabindex="0" aria-label="IMC 示例"><code class="language-imc"><span class="key">enabled</span> <span class="operator">=</span> <span class="bool">true</span>
+<span class="key">visible</span> <span class="operator">=</span> <span class="bool">false</span></code></pre>
+</figure>
+<p><code>True</code>、<code>FALSE</code> 等形式是非法裸值。<code>"true"</code> 则是字符串。</p>
+</section>
+<section id="对象" aria-labelledby="title-对象" class="entry depth-3" tabindex="-1">
+<h3 id="title-对象">对象<a class="permalink" href="#对象" aria-label="定位到对象"><svg class="icon icon-link" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-link"/></svg></a></h3>
+<p>对象使用 <code>{</code> 和 <code>}</code> 包裹，每个成员写成 <code>key = value</code>。对象可以为空、嵌套或跨行书写。成员之间必须用逗号分隔，末尾允许保留逗号。</p>
+<figure class="sample with-line-number">
+<figcaption><span class="file"><svg class="icon icon-code" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-code"/></svg><span>IMC</span></span><span class="toolbar"><button type="button" class="copy" aria-label="复制IMC代码"><svg class="icon icon-copy" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-copy"/></svg><svg class="icon icon-tick" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-tick"/></svg><span>复制</span></button></span></figcaption>
+<pre tabindex="0" aria-label="IMC 示例"><span class="line-number-list" aria-hidden="true">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9</span><code class="language-imc"><span class="key">empty</span> <span class="operator">=</span> {}
+<span class="key">server</span> <span class="operator">=</span> { <span class="key">host</span> <span class="operator">=</span> <span class="str">"127.0.0.1"</span>, <span class="key">port</span> <span class="operator">=</span> <span class="number-literal">8080</span> }
+<span class="key">app</span> <span class="operator">=</span> {
+    <span class="key">name</span> <span class="operator">=</span> <span class="str">"demo"</span>,
+    <span class="key">window</span> <span class="operator">=</span> {
+        <span class="key">width</span> <span class="operator">=</span> <span class="number-literal">1280</span>,
+        <span class="key">height</span> <span class="operator">=</span> <span class="number-literal">720</span>,
+    },
+}</code></pre>
+</figure>
+<p>上例中 <code>app</code> 有两个直接成员 <code>name</code> 和 <code>window</code>。<code>width</code> 和 <code>height</code> 都属于 <code>window</code> 对象。嵌套对象的键名和顺序也遵循<a href="#作用域与顺序">作用域与顺序</a>一节的规则。</p>
+</section>
+<section id="数组" aria-labelledby="title-数组" class="entry depth-3" tabindex="-1">
+<h3 id="title-数组">数组<a class="permalink" href="#数组" aria-label="定位到数组"><svg class="icon icon-link" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-link"/></svg></a></h3>
+<p>数组使用 <code>[</code> 和 <code>]</code> 包裹，元素之间用逗号分隔。数组可以为空、嵌套或跨行书写，末尾允许保留逗号。</p>
+<figure class="sample with-line-number">
+<figcaption><span class="file"><svg class="icon icon-code" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-code"/></svg><span>IMC</span></span><span class="toolbar"><button type="button" class="copy" aria-label="复制IMC代码"><svg class="icon icon-copy" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-copy"/></svg><svg class="icon icon-tick" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-tick"/></svg><span>复制</span></button></span></figcaption>
+<pre tabindex="0" aria-label="IMC 示例"><span class="line-number-list" aria-hidden="true">1&#10;2&#10;3&#10;4&#10;5&#10;6</span><code class="language-imc"><span class="key">empty</span> <span class="operator">=</span> []
+<span class="key">ports</span> <span class="operator">=</span> [<span class="number-literal">8080</span>, <span class="number-literal">8081</span>, <span class="number-literal">8082</span>]
+<span class="key">names</span> <span class="operator">=</span> [
+    <span class="str">"base"</span>,
+    <span class="str">"extra"</span>,
+]</code></pre>
+</figure>
+<p><strong>同一数组的直接元素必须属于同一种类型。</strong> 第一个元素决定当前数组接受的类型。每个内层数组独立检查，对象数组中的各个对象也可以有不同的字段。</p>
+<figure class="sample">
+<figcaption><span class="file"><svg class="icon icon-code" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-code"/></svg><span>IMC</span></span><span class="toolbar"><button type="button" class="copy" aria-label="复制IMC代码"><svg class="icon icon-copy" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-copy"/></svg><svg class="icon icon-tick" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-tick"/></svg><span>复制</span></button></span></figcaption>
+<pre tabindex="0" aria-label="IMC 示例"><code class="language-imc"><span class="key">floats</span> <span class="operator">=</span> [<span class="number-literal">1.0</span>, <span class="number-literal">2.5</span>, <span class="number-literal">300.0</span>]
+<span class="key">flags</span> <span class="operator">=</span> [<span class="bool">true</span>, <span class="bool">false</span>]
+<span class="key">objects</span> <span class="operator">=</span> [{ <span class="key">name</span> <span class="operator">=</span> <span class="str">"a"</span> }, { <span class="key">enabled</span> <span class="operator">=</span> <span class="bool">true</span> }]
+<span class="key">arrays</span> <span class="operator">=</span> [[<span class="number-literal">1</span>, <span class="number-literal">2</span>], [<span class="str">"a"</span>, <span class="str">"b"</span>], []]</code></pre>
+</figure>
+<p><code>[1, "2"]</code>、<code>[1, 2.0]</code> 和 <code>[true, {}]</code> 都会在第二个元素处触发 <code>ArrayElementTypeMismatch</code>。以 <code>[1, 2.0]</code> 为例，首项决定 <code>target</code> 为 <code>"integer"</code>，第二项的 <code>actual</code> 为 <code>"float"</code>。即使应用要读取 <code>Vec&lt;f64&gt;</code>，解析时也需要把数组写成 <code>[1.0, 2.0]</code> 或 <code>[1, 2]</code>。</p>
+</section>
+<section id="嵌套深度限制" aria-labelledby="title-嵌套深度限制" class="entry depth-2" tabindex="-1">
+<h2 id="title-嵌套深度限制"><span class="number" aria-hidden="true">05</span>嵌套深度限制<a class="permalink" href="#嵌套深度限制" aria-label="定位到嵌套深度限制"><svg class="icon icon-link" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-link"/></svg></a></h2>
+<p>文档根为第 0 层，沿同一路径每进入一个对象或数组就增加一层。上限为 <code>MAX_DEPTH</code>（10 层）。空对象和空数组也占一层，标量不占层数。</p>
+<div class="table-wrap"><table class="compare"><thead><tr><th scope="col">赋值</th><th scope="col">最深层数</th><th scope="col">说明</th></tr></thead>
+<tbody>
+<tr><td data-label="赋值"><span><code>port = 80</code></span></td><td data-label="最深层数"><span>0</span></td><td data-label="说明"><span>顶层标量不增加深度</span></td></tr>
+<tr><td data-label="赋值"><span><code>server = { port = 80 }</code></span></td><td data-label="最深层数"><span>1</span></td><td data-label="说明"><span><code>server</code> 对象占一层</span></td></tr>
+<tr><td data-label="赋值"><span><code>servers = [{ port = 80 }, { port = 81 }]</code></span></td><td data-label="最深层数"><span>2</span></td><td data-label="说明"><span>数组占一层，两个对象各自位于第 2 层</span></td></tr>
+<tr><td data-label="赋值"><span><code>app = { server = { ports = [80, 443] } }</code></span></td><td data-label="最深层数"><span>3</span></td><td data-label="说明"><span><code>app</code> 和 <code>server</code> 各占一层，数组再占一层</span></td></tr>
+</tbody></table></div>
+<p>第 10 层容器可以为空，也可以包含标量。下例的两个数组都恰好嵌套 10 层。若再嵌套一层，解析器会在第 11 层容器的起始符号 <code>{</code> 或 <code>[</code> 处报告 <code>NestingTooDeep</code>。</p>
+<figure class="sample">
+<figcaption><span class="file"><svg class="icon icon-code" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-code"/></svg><span>IMC</span></span><span class="toolbar"><button type="button" class="copy" aria-label="复制IMC代码"><svg class="icon icon-copy" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-copy"/></svg><svg class="icon icon-tick" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-tick"/></svg><span>复制</span></button></span></figcaption>
+<pre tabindex="0" aria-label="IMC 示例"><code class="language-imc"><span class="key">a</span> <span class="operator">=</span> [[[[[[[[[[]]]]]]]]]]
+<span class="key">b</span> <span class="operator">=</span> [[[[[[[[[[<span class="number-literal">1</span>]]]]]]]]]]</code></pre>
+</figure>
+</section>
+<section id="注释和空白" aria-labelledby="title-注释和空白" class="entry depth-2" tabindex="-1">
+<h2 id="title-注释和空白"><span class="number" aria-hidden="true">06</span>注释和空白<a class="permalink" href="#注释和空白" aria-label="定位到注释和空白"><svg class="icon icon-link" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-link"/></svg></a></h2>
+<p>行注释以 <code>#</code> 开始，持续到行尾或文件结尾。块注释以 <code>/*</code> 开始，到其后的第一个 <code>*/</code> 结束。块注释可以跨行，也可以为空（<code>/**/</code>），但不能嵌套。</p>
+<p>字符串中的注释标记按普通文本保留。行注释中的 <code>/*</code> 不会开启块注释，块注释中的 <code>#</code> 也不会开启行注释。注释可以连续出现，也可以紧跟在值或逗号后面。</p>
+<figure class="sample with-line-number">
+<figcaption><span class="file"><svg class="icon icon-code" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-code"/></svg><span>IMC</span></span><span class="toolbar"><button type="button" class="copy" aria-label="复制IMC代码"><svg class="icon icon-copy" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-copy"/></svg><svg class="icon icon-tick" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-tick"/></svg><span>复制</span></button></span></figcaption>
+<pre tabindex="0" aria-label="IMC 示例"><span class="line-number-list" aria-hidden="true">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7</span><code class="language-imc"><span class="comment">/* 服务配置
+   下列端口按优先级排列。 */</span>
+<span class="key">fragment</span> <span class="operator">=</span> <span class="str">"section#name"</span> <span class="comment"># 行尾注释</span>
+<span class="key">ports</span> <span class="operator">=</span> [
+    <span class="number-literal">80</span>, <span class="comment"># 默认端口</span>
+    <span class="number-literal">8080</span><span class="comment">/* 备用端口 */</span>,
+]</code></pre>
+</figure>
+<p>对象和数组的分隔逗号前后都可以出现注释和换行。上例中若将逗号移到 <code># 默认端口</code> 后面，逗号就成了注释的一部分，解析器会在 <code>8080</code> 处报告 <code>ExpectComma</code>。</p>
+<p>语法中的空白只包括 ASCII 空格、水平制表符和换行。LF、CRLF 和单独的 CR 都表示一次换行。相邻的顶层键值对必须用块注释外的换行分隔。<code>a = 1 /* 说明 */ b = 2</code> 会在 <code>b</code> 处报告 <code>TrailingCharacter</code>，即使把注释内容分成多行也一样。</p>
+<p>键、<code>=</code> 和值的开头之间不能出现注释或换行。例如 <code>port = /* HTTP */ 80</code> 会在 <code>/*</code> 处报告 <code>ExpectValue</code>。可以写成 <code>port = 80 /* HTTP */</code>。</p>
+<p>键名后紧跟注释、逗号或右括号时，解析器会报告 <code>ExpectEqualSign</code>。例如 <code>port#HTTP</code> 和 <code>port #HTTP</code> 都缺少 <code>=</code> 和值。写成 <code>port = 80#HTTP</code> 即可。</p>
+<p>只有在允许注释的位置，解析器才会查找块注释的结束标记。若到文件结尾仍未找到 <code>*/</code>，则在起始 <code>/*</code> 处报告 <code>MissingClosingBlockComment</code>。若 <code>/*</code> 出现在键名与 <code>=</code> 之间或 <code>=</code> 与值之间，解析器会先报告 <code>ExpectEqualSign</code> 或 <code>ExpectValue</code>，无论注释是否闭合。</p>
+</section>
+<section id="语法摘要" aria-labelledby="title-语法摘要" class="entry depth-2" tabindex="-1">
+<h2 id="title-语法摘要"><span class="number" aria-hidden="true">07</span>语法摘要<a class="permalink" href="#语法摘要" aria-label="定位到语法摘要"><svg class="icon icon-link" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-link"/></svg></a></h2>
+<p>以下 EBNF 描述文档结构。逗号表示连接，<code>|</code> 表示任选其一，<code>-</code> 表示排除。方括号表示可选，花括号表示重复零次或多次，引号内是字面字符。<code>\t</code>、<code>\n</code>、<code>\r</code> 和 <code>\\</code> 分别表示制表符、换行符、回车符和反斜杠。</p>
+<figure class="sample with-line-number">
+<figcaption><span class="file"><svg class="icon icon-code" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-code"/></svg><span>EBNF</span></span><span class="toolbar"><button type="button" class="copy" aria-label="复制EBNF代码"><svg class="icon icon-copy" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-copy"/></svg><svg class="icon icon-tick" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-tick"/></svg><span>复制</span></button></span></figcaption>
+<pre tabindex="0" aria-label="EBNF 示例"><span class="line-number-list" aria-hidden="true">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22&#10;23&#10;24&#10;25&#10;26&#10;27&#10;28&#10;29&#10;30</span><code class="language-ebnf"><span class="key">document</span>    <span class="operator">=</span> trivia, [ pair, { pair_end, trivia, pair }, trivia ], end_of_input <span class="operator">;</span>
+<span class="key">pair_end</span>    <span class="operator">=</span> pair_space, { block, pair_space }, [ comment ], line_break <span class="operator">;</span>
+<span class="key">pair</span>        <span class="operator">=</span> key, pair_space, <span class="str">"="</span>, pair_space, value <span class="operator">;</span>
+<span class="key">key</span>         <span class="operator">=</span> key_start, { key_start <span class="operator">|</span> digit } <span class="operator">;</span>
+<span class="key">key_start</span>   <span class="operator">=</span> ascii_letter <span class="operator">|</span> <span class="str">"_"</span> <span class="operator">|</span> <span class="str">"$"</span> <span class="operator">;</span>
+
+<span class="key">value</span>       <span class="operator">=</span> string <span class="operator">|</span> integer <span class="operator">|</span> float <span class="operator">|</span> boolean <span class="operator">|</span> object <span class="operator">|</span> array <span class="operator">;</span>
+<span class="key">string</span>      <span class="operator">=</span> <span class="str">'"'</span>, { string_char <span class="operator">|</span> escape }, <span class="str">'"'</span>
+            <span class="operator">|</span> <span class="str">"'"</span>, { raw_char }, <span class="str">"'"</span> <span class="operator">;</span>
+<span class="key">escape</span>      <span class="operator">=</span> <span class="str">"\\"</span>, ( <span class="str">"b"</span> <span class="operator">|</span> <span class="str">"t"</span> <span class="operator">|</span> <span class="str">"n"</span> <span class="operator">|</span> <span class="str">"f"</span> <span class="operator">|</span> <span class="str">"r"</span> <span class="operator">|</span> <span class="str">'"'</span> <span class="operator">|</span> <span class="str">"\\"</span>
+                    <span class="operator">|</span> <span class="str">"u"</span>, hex4 <span class="operator">|</span> <span class="str">"U"</span>, hex4, hex4 ) <span class="operator">;</span>
+<span class="key">hex4</span>        <span class="operator">=</span> hex_digit, hex_digit, hex_digit, hex_digit <span class="operator">;</span>
+<span class="key">whole_part</span>  <span class="operator">=</span> <span class="str">"0"</span> <span class="operator">|</span> ( digit - <span class="str">"0"</span> ), { digit } <span class="operator">;</span>
+<span class="key">integer</span>     <span class="operator">=</span> [ sign ], whole_part <span class="operator">;</span>
+<span class="key">float</span>       <span class="operator">=</span> [ sign ], whole_part, <span class="str">"."</span>, digit, { digit } <span class="operator">;</span>
+<span class="key">boolean</span>     <span class="operator">=</span> <span class="str">"true"</span> <span class="operator">|</span> <span class="str">"false"</span> <span class="operator">;</span>
+<span class="key">sign</span>        <span class="operator">=</span> <span class="str">"+"</span> <span class="operator">|</span> <span class="str">"-"</span> <span class="operator">;</span>
+
+<span class="key">object</span>      <span class="operator">=</span> <span class="str">"{"</span>, trivia,
+              [ pair, { trivia, <span class="str">","</span>, trivia, pair }, [ trivia, <span class="str">","</span> ] ],
+              trivia, <span class="str">"}"</span> <span class="operator">;</span>
+<span class="key">array</span>       <span class="operator">=</span> <span class="str">"["</span>, trivia,
+              [ value, { trivia, <span class="str">","</span>, trivia, value }, [ trivia, <span class="str">","</span> ] ],
+              trivia, <span class="str">"]"</span> <span class="operator">;</span>
+
+<span class="key">pair_space</span>  <span class="operator">=</span> { <span class="str">" "</span> <span class="operator">|</span> <span class="str">"\t"</span> } <span class="operator">;</span>
+<span class="key">comment</span>     <span class="operator">=</span> <span class="str">"#"</span>, comment_text <span class="operator">;</span>
+<span class="key">block</span>       <span class="operator">=</span> <span class="str">"/*"</span>, block_text, <span class="str">"*/"</span> <span class="operator">;</span>
+<span class="key">line_break</span>  <span class="operator">=</span> <span class="str">"\n"</span> <span class="operator">|</span> <span class="str">"\r\n"</span> <span class="operator">|</span> <span class="str">"\r"</span> <span class="operator">;</span>
+<span class="key">trivia</span>      <span class="operator">=</span> { <span class="str">" "</span> <span class="operator">|</span> <span class="str">"\t"</span> <span class="operator">|</span> line_break <span class="operator">|</span> comment <span class="operator">|</span> block } <span class="operator">;</span></code></pre>
+</figure>
+<ul>
+<li><code>ascii_letter</code> 匹配 <code>A-Z</code> 或 <code>a-z</code>，<code>digit</code> 匹配 <code>0-9</code>，<code>hex_digit</code> 匹配 <code>0-9</code>、<code>A-F</code> 或 <code>a-f</code>。</li>
+<li><code>string_char</code> 和 <code>raw_char</code> 都遵循<a href="#字符串">字符串</a>一节的控制字符限制。<code>string_char</code> 还排除双引号和反斜杠，<code>raw_char</code> 还排除单引号。</li>
+<li><code>comment_text</code> 匹配直到换行或文件结尾的全部字符，不含换行符。<code>block_text</code> 匹配起始标记之后、第一个 <code>*/</code> 之前的全部字符。</li>
+<li><code>line_break</code> 优先匹配 <code>\r\n</code>。<code>end_of_input</code> 表示文件结尾。</li>
+</ul>
+<p>键名唯一性、Unicode 转义范围、数值范围、数组类型和嵌套深度还须符合前文的规则。</p>
+</section>
+<section id="常见错误与类型误用" aria-labelledby="title-常见错误与类型误用" class="entry depth-2" tabindex="-1">
+<h2 id="title-常见错误与类型误用"><span class="number" aria-hidden="true">08</span>常见错误与类型误用<a class="permalink" href="#常见错误与类型误用" aria-label="定位到常见错误与类型误用"><svg class="icon icon-link" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-link"/></svg></a></h2>
+<p>解析器只报告首先检测到的错误。<code>ParseError</code> 的行号和列号从 1 开始。列按 Unicode 标量值计数，<code>中</code>、<code>😀</code> 和制表符各占一列。例如 <code>a = '中😀' !</code> 中的 <code>!</code> 位于第 10 列，在 UTF-8 输入中的字节偏移为 14。</p>
+<p>下表每行都是独立的单行输入，错误名对应 <code>ErrorKind</code> 变体。若错误指向文件结尾，列号为最后一个字符的列号加一。</p>
+<div class="table-wrap"><table class="compare"><thead><tr><th scope="col">输入</th><th scope="col">错误及定位</th><th scope="col">列号</th><th scope="col">修改建议</th></tr></thead>
+<tbody>
+<tr><td data-label="输入"><span><code>= 80</code></span></td><td data-label="错误及定位"><span><code>EmptyKey</code>，指向 <code>=</code></span></td><td data-label="列号"><span>1</span></td><td data-label="修改建议"><span>在等号前补上键名，如 <code>port</code></span></td></tr>
+<tr><td data-label="输入"><span><code>key</code>（行尾或文件结尾）</span></td><td data-label="错误及定位"><span><code>ExpectEqualSign</code>，缺少 <code>=</code></span></td><td data-label="列号"><span>4</span></td><td data-label="修改建议"><span>在同一行补上 <code>=</code> 和值</span></td></tr>
+<tr><td data-label="输入"><span><code>key =</code></span></td><td data-label="错误及定位"><span><code>ExpectValue</code>，缺少值</span></td><td data-label="列号"><span>6</span></td><td data-label="修改建议"><span>在同一行补上值</span></td></tr>
+<tr><td data-label="输入"><span><code>1name = "demo"</code></span></td><td data-label="错误及定位"><span><code>InvalidKeyCharacter</code>，指向 <code>1</code></span></td><td data-label="列号"><span>1</span></td><td data-label="修改建议"><span>改用 <code>name1</code> 等合法键名</span></td></tr>
+<tr><td data-label="输入"><span><code>server.port = 80</code></span></td><td data-label="错误及定位"><span><code>InvalidKeyCharacter</code>，指向 <code>.</code></span></td><td data-label="列号"><span>7</span></td><td data-label="修改建议"><span>写成 <code>server = { port = 80 }</code></span></td></tr>
+<tr><td data-label="输入"><span><code>a = 1, b = 2</code></span></td><td data-label="错误及定位"><span><code>TrailingCharacter</code>，指向逗号</span></td><td data-label="列号"><span>6</span></td><td data-label="修改建议"><span>顶层键值对用换行分隔</span></td></tr>
+<tr><td data-label="输入"><span><code>name = demo</code></span></td><td data-label="错误及定位"><span><code>InvalidBareValue</code>，指向 <code>demo</code></span></td><td data-label="列号"><span>8</span></td><td data-label="修改建议"><span>给文本加引号</span></td></tr>
+<tr><td data-label="输入"><span><code>rate = -2.5E-2</code></span></td><td data-label="错误及定位"><span><code>InvalidBareValue</code>，指向负号</span></td><td data-label="列号"><span>8</span></td><td data-label="修改建议"><span>改用<a href="#浮点数">十进制小数</a> <code>-0.025</code></span></td></tr>
+<tr><td data-label="输入"><span><code>app = { port = 80, port = 81 }</code></span></td><td data-label="错误及定位"><span><code>DuplicateKey</code>，指向第二个 <code>port</code></span></td><td data-label="列号"><span>20</span></td><td data-label="修改建议"><span>保留一个 <code>port</code> 成员</span></td></tr>
+<tr><td data-label="输入"><span><code>server = { host = "localhost" port = 80 }</code></span></td><td data-label="错误及定位"><span><code>ExpectComma</code>，指向 <code>port</code></span></td><td data-label="列号"><span>31</span></td><td data-label="修改建议"><span>在两个成员之间加逗号</span></td></tr>
+<tr><td data-label="输入"><span><code>ports = [80, 443}</code></span></td><td data-label="错误及定位"><span><code>DelimiterMismatch</code>，指向 <code>}</code></span></td><td data-label="列号"><span>17</span></td><td data-label="修改建议"><span>将 <code>}</code> 改为 <code>]</code></span></td></tr>
+<tr><td data-label="输入"><span><code>items = [1,,2]</code></span></td><td data-label="错误及定位"><span><code>ExpectValue</code>，指向第二个逗号</span></td><td data-label="列号"><span>12</span></td><td data-label="修改建议"><span>删除多余的逗号</span></td></tr>
+<tr><td data-label="输入"><span><code>items = [1, "2"]</code></span></td><td data-label="错误及定位"><span><code>ArrayElementTypeMismatch</code>，指向 <code>"2"</code></span></td><td data-label="列号"><span>13</span></td><td data-label="修改建议"><span>统一直接元素的类型</span></td></tr>
+<tr><td data-label="输入"><span><code>text = "\q"</code></span></td><td data-label="错误及定位"><span><code>InvalidEscape</code>，指向反斜杠</span></td><td data-label="列号"><span>9</span></td><td data-label="修改建议"><span>要保留反斜杠，写成 <code>'\q'</code></span></td></tr>
+<tr><td data-label="输入"><span><code>path = "C:\Users\demo"</code></span></td><td data-label="错误及定位"><span><code>InvalidUnicodeEscape</code>，指向第一个反斜杠</span></td><td data-label="列号"><span>11</span></td><td data-label="修改建议"><span>改用单引号或将每个反斜杠写成 <code>\\</code></span></td></tr>
+<tr><td data-label="输入"><span><code>message = 'it\'s ok'</code></span></td><td data-label="错误及定位"><span><code>TrailingCharacter</code>，指向 <code>s</code></span></td><td data-label="列号"><span>16</span></td><td data-label="修改建议"><span>改用双引号</span></td></tr>
+<tr><td data-label="输入"><span><code>app = { port = 80</code></span></td><td data-label="错误及定位"><span><code>MissingClosingBrace</code>，指向文件结尾</span></td><td data-label="列号"><span>18</span></td><td data-label="修改建议"><span>补上 <code>}</code></span></td></tr>
+<tr><td data-label="输入"><span><code>items = [1, 2</code></span></td><td data-label="错误及定位"><span><code>MissingClosingBracket</code>，指向文件结尾</span></td><td data-label="列号"><span>14</span></td><td data-label="修改建议"><span>补上 <code>]</code></span></td></tr>
+<tr><td data-label="输入"><span><code>name = 'demo</code>（文件到此结束）</span></td><td data-label="错误及定位"><span><code>MissingClosingQuote</code>，指向起始引号</span></td><td data-label="列号"><span>8</span></td><td data-label="修改建议"><span>补上同类引号</span></td></tr>
+<tr><td data-label="输入"><span><code>port = 80 /* HTTP</code></span></td><td data-label="错误及定位"><span><code>MissingClosingBlockComment</code>，指向 <code>/*</code></span></td><td data-label="列号"><span>11</span></td><td data-label="修改建议"><span>补上 <code>*/</code></span></td></tr>
+<tr><td data-label="输入"><span><code>port /*</code></span></td><td data-label="错误及定位"><span><code>ExpectEqualSign</code>，指向 <code>/*</code></span></td><td data-label="列号"><span>6</span></td><td data-label="修改建议"><span>在键名后先写 <code>=</code> 和值，再写完整注释</span></td></tr>
+<tr><td data-label="输入"><span><code>port = /*</code></span></td><td data-label="错误及定位"><span><code>ExpectValue</code>，指向 <code>/*</code></span></td><td data-label="列号"><span>8</span></td><td data-label="修改建议"><span>在 <code>=</code> 后先写值，再写完整注释</span></td></tr>
+<tr><td data-label="输入"><span><code>a = 1 /**/ b = 2</code></span></td><td data-label="错误及定位"><span><code>TrailingCharacter</code>，指向 <code>b</code></span></td><td data-label="列号"><span>12</span></td><td data-label="修改建议"><span>在块注释外换行后再写 <code>b</code></span></td></tr>
+</tbody></table></div>
+<p><code>InvalidBareValue</code> 保留整个裸值，错误消息会说明具体原因。例如 <code>rate = -.5</code> 会提示小数点前缺少数字，并建议改成 <code>-0.5</code>。以下提示也使用同一个错误变体。</p>
+<div class="table-wrap"><table class="compare"><thead><tr><th scope="col">消息片段</th><th scope="col">原因</th><th scope="col">修改建议</th></tr></thead>
+<tbody>
+<tr><td data-label="消息片段"><span><code>leading zeros</code></span></td><td data-label="原因"><span>整数部分有前导零</span></td><td data-label="修改建议"><span>将 <code>007</code> 改为 <code>7</code>。若是编号，写成 <code>'007'</code></span></td></tr>
+<tr><td data-label="消息片段"><span><code>multiple decimal points</code></span></td><td data-label="原因"><span>一个裸值中有多个小数点</span></td><td data-label="修改建议"><span>检查小数点位置。版本号可写成 <code>'1.2.3'</code></span></td></tr>
+<tr><td data-label="消息片段"><span><code>scientific notation</code></span></td><td data-label="原因"><span>使用了指数</span></td><td data-label="修改建议"><span>将 <code>1e3</code> 写成 <code>1000.0</code></span></td></tr>
+<tr><td data-label="消息片段"><span><code>out of range for i64</code></span></td><td data-label="原因"><span>整数超出有符号 64 位范围</span></td><td data-label="修改建议"><span>检查<a href="#整数">整数范围</a>。超长标识符可用字符串</span></td></tr>
+<tr><td data-label="消息片段"><span><code>out of range for f64</code></span></td><td data-label="原因"><span>小数溢出为无穷大</span></td><td data-label="修改建议"><span>检查整数部分的位数和小数点位置</span></td></tr>
+<tr><td data-label="消息片段"><span><code>expected a finite number</code></span></td><td data-label="原因"><span>使用了 <code>NaN</code> 或无穷大</span></td><td data-label="修改建议"><span>改用有限数值</span></td></tr>
+</tbody></table></div>
+<p>解析器读完一个值后才检查重复键和数组元素类型。例如 <code>app = { port = 80, port = }</code> 先报 <code>ExpectValue</code>。补上第二个值后，才会在第二个 <code>port</code> 处报告 <code>DuplicateKey("port")</code>。</p>
+<p>遇到右括号时，要看当前位置是否允许结束容器。<code>items = [1,}</code> 允许尾逗号，此时可以结束数组，但需要 <code>]</code>，因此报 <code>DelimiterMismatch</code>。<code>app = { port = ]</code> 仍缺少值，因此先报 <code>ExpectValue</code>。</p>
+<p>双引号字符串中的反斜杠后若直接出现空白或控制字符，解析器会在反斜杠处报告 <code>InvalidEscape</code>，消息中会显示该字符的 Unicode 码点，例如 LF 为 <code>U+000A</code>。若反斜杠后文件就结束，则报 <code>IncompleteEscape</code>。若已读到 <code>\u</code> 或 <code>\U</code> 但缺少十六进制数字，则报 <code>InvalidUnicodeEscape</code>。</p>
+<p>语法正确的值也可能不符合应用要求。例如 <code>count = '42'</code> 转为整数时会报 <code>TypeMismatch</code>，<code>port = 70000</code> 转为 <code>u16</code> 时会报 <code>NumberOutOfRange</code>。这类<a href="README.md#按字段路径定位转换错误">转换错误用字段路径定位</a>。下面是一份修正后的配置。</p>
+<figure class="sample with-line-number">
+<figcaption><span class="file"><svg class="icon icon-code" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-code"/></svg><span>IMC</span></span><span class="toolbar"><button type="button" class="copy" aria-label="复制IMC代码"><svg class="icon icon-copy" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-copy"/></svg><svg class="icon icon-tick" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-tick"/></svg><span>复制</span></button></span></figcaption>
+<pre tabindex="0" aria-label="IMC 示例"><span class="line-number-list" aria-hidden="true">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11</span><code class="language-imc"><span class="key">name</span> <span class="operator">=</span> <span class="str">"demo"</span>
+<span class="key">count</span> <span class="operator">=</span> <span class="number-literal">42</span>
+<span class="key">rate</span> <span class="operator">=</span> <span class="number-literal">-0.025</span>
+<span class="key">enabled</span> <span class="operator">=</span> <span class="bool">true</span>
+<span class="key">server</span> <span class="operator">=</span> {
+    <span class="key">host</span> <span class="operator">=</span> <span class="str">"127.0.0.1"</span>,
+    <span class="key">port</span> <span class="operator">=</span> <span class="number-literal">8080</span>,
+}
+<span class="key">items</span> <span class="operator">=</span> [<span class="number-literal">1</span>, <span class="number-literal">2</span>]
+<span class="key">path</span> <span class="operator">=</span> <span class="str">'C:\Users\demo'</span>
+<span class="key">message</span> <span class="operator">=</span> <span class="str">"it's ok"</span></code></pre>
+</figure>
+</section>
+</article>
+<footer>
+<span>oime-imc · v0.0.1-alpha.0 &nbsp; / &nbsp; <a href="README.md">Rust 使用指南</a> &nbsp;·&nbsp; <a href="SYNTAX.md">Markdown 原文</a></span>
+<a class="back" href="#概览">返回顶部 <svg class="icon icon-up" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-up"/></svg></a>
+</footer>
+</main>
+</div>
+<dialog id="menu-dialog" aria-labelledby="menu-dialog-title">
+<div class="panel-title"><strong id="menu-dialog-title">文档目录</strong><button class="tool" aria-label="关闭目录"><svg class="icon icon-close" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-close"/></svg></button></div>
+</dialog>
+<dialog id="search" aria-label="搜索文档">
+<div class="query"><svg class="icon icon-search" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-search"/></svg><input type="search" id="query" autofocus placeholder="搜索语法、示例或错误名称" aria-label="搜索语法、示例或错误名称" autocomplete="off" spellcheck="false"><button class="tool" aria-label="关闭搜索"><svg class="icon icon-close" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-close"/></svg></button></div>
+<div id="status" role="status"></div>
+<div id="result-list"></div>
+<div class="shortcut-guide"><kbd>↑</kbd><kbd>↓</kbd> 选择 <kbd>Enter</kbd> 跳转 <kbd>Esc</kbd> 关闭</div>
+</dialog>
+<div class="toast" role="status" aria-live="polite"></div>
+<script>
+(() => {
+  const one = (selector, root = document) => root.querySelector(selector);
+  const all = (selector, root = document) => [...root.querySelectorAll(selector)];
+  const topBar = one(".topbar");
+  const navigation = one("#navigation");
+  const menuDialog = one("#menu-dialog");
+  const search = one("#search");
+  const query = one("#query");
+  const resultList = one("#result-list");
+  const sectionList = all(".entry");
+  const linkList = all("a", navigation);
+
+  // 页面和窄屏目录共用同一个导航，避免出现两份焦点和锚点。
+  one(".menu").onclick = () => {
+    menuDialog.append(navigation);
+    menuDialog.showModal();
+    one("[aria-current]", navigation)?.scrollIntoView({block:"nearest"});
+  };
+  menuDialog.onclose = () => one(".sidebar").append(navigation);
+  navigation.addEventListener("click", event => {
+    if (menuDialog.open && event.target.closest("a")) menuDialog.close();
+  });
+  matchMedia("(max-width:900px)").addEventListener("change", () => menuDialog.close());
+  for (const dialog of [menuDialog, search]) {
+    one("button", dialog).onclick = () => dialog.close();
+    dialog.addEventListener("click", event => {
+      if (event.target !== dialog) return;
+      const rectangle = dialog.getBoundingClientRect();
+      if (event.clientX < rectangle.left || event.clientX > rectangle.right ||
+          event.clientY < rectangle.top || event.clientY > rectangle.bottom) dialog.close();
+    });
+  }
+
+  let active, updatePending = false;
+  function updateSection() {
+    updatePending = false;
+    const threshold = topBar.offsetHeight + 36;
+    let index = 0;
+    for (let sectionIndex = 1; sectionIndex < sectionList.length; sectionIndex++) {
+      if (sectionList[sectionIndex].getBoundingClientRect().top > threshold) break;
+      index = sectionIndex;
+    }
+    if (scrollY + innerHeight >= document.documentElement.scrollHeight - 1) index = linkList.length - 1;
+    if (active === linkList[index]) return;
+    active?.removeAttribute("aria-current");
+    active = linkList[index];
+    active.setAttribute("aria-current","location");
+    const sidebar = one(".sidebar");
+    if (!sidebar.clientHeight || menuDialog.open) return;
+    const offset = active.getBoundingClientRect().top - sidebar.getBoundingClientRect().top;
+    if (offset < 0 || offset + active.offsetHeight > sidebar.clientHeight) {
+      sidebar.scrollTop += offset - sidebar.clientHeight / 2;
+    }
+  }
+  function scheduleUpdate() {
+    if (!updatePending) requestAnimationFrame(updateSection);
+    updatePending = true;
+  }
+  addEventListener("scroll", scheduleUpdate, {passive:true});
+  addEventListener("resize", scheduleUpdate);
+  addEventListener("pageshow", scheduleUpdate);
+  updateSection();
+
+  one(".print").onclick = () => window.print();
+  const theme = one(".theme");
+  function applyTheme(dark) {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    theme.title = dark ? "切换浅色模式" : "切换深色模式";
+    theme.setAttribute("aria-label", theme.title);
+  }
+  applyTheme(document.documentElement.dataset.theme === "dark");
+  theme.onclick = () => {
+    applyTheme(document.documentElement.dataset.theme !== "dark");
+    try { localStorage.setItem("imc-theme", document.documentElement.dataset.theme); } catch {}
+  };
+
+  let timeout;
+  function notice(message) {
+    const toast = one(".toast");
+    toast.textContent = message;
+    clearTimeout(timeout);
+    timeout = setTimeout(() => toast.textContent = "", 2500);
+  }
+  for (const button of all(".copy")) {
+    const code = one("code", button.closest("figure"));
+    let reset;
+    button.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+      } catch {
+        // 一些浏览器对本地文件限制剪贴板权限，此时保留选区供手动复制。
+        const selection = getSelection();
+        selection.selectAllChildren(code);
+        let copySuccess = false;
+        try { copySuccess = document.execCommand("copy"); } catch {}
+        if (!copySuccess) return notice("代码已选中，请手动复制");
+        selection.removeAllRanges();
+      }
+      button.classList.add("copy-success");
+      one("span", button).textContent = "已复制";
+      notice("代码已复制");
+      clearTimeout(reset);
+      reset = setTimeout(() => {
+        button.classList.remove("copy-success");
+        one("span", button).textContent = "复制";
+      }, 1800);
+    };
+  }
+  one(".save").onclick = () => {
+    const data = one(".language-imc").textContent + "\n";
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([data], {type:"text/plain;charset=utf-8"}));
+    link.download = "example.imc";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+  };
+
+  // 只索引正文，跳过代码行号、标题编号和工具按钮。
+  const searchIndex = sectionList.map((section, sectionIndex) => ({
+    title: linkList[sectionIndex].textContent.trim(),
+    href: linkList[sectionIndex].getAttribute("href"),
+    lineList: all("p,li,td,th,pre code,.note", section)
+      .flatMap(element => element.textContent.split("\n")).map(line => line.trim()).filter(Boolean)
+  }));
+  let currentResult;
+  function selectResult(item, scroll = true) {
+    currentResult?.removeAttribute("aria-current");
+    currentResult = item;
+    if (!item) return;
+    item.setAttribute("aria-current","true");
+    if (scroll) item.scrollIntoView({block:"nearest"});
+  }
+  function renderResultList() {
+    const term = query.value.trim().toLowerCase();
+    const matchList = [];
+    for (const entry of searchIndex) {
+      const heading = entry.title.toLowerCase().includes(term);
+      const line = entry.lineList.find(value => value.toLowerCase().includes(term));
+      if (heading || line) matchList.push({...entry, heading, line});
+    }
+    matchList.sort((first, second) => Number(second.heading) - Number(first.heading));
+    resultList.replaceChildren();
+    for (const entry of matchList) {
+      const link = document.createElement("a");
+      link.setAttribute("href", entry.href);
+      link.textContent = entry.title;
+      if (term && entry.line) {
+        const excerpt = document.createElement("small");
+        const index = entry.line.toLowerCase().indexOf(term);
+        const mark = document.createElement("mark");
+        mark.textContent = entry.line.slice(index, index + term.length);
+        const lead = index > 12 ? "…" + entry.line.slice(index - 12, index) : entry.line.slice(0, index);
+        excerpt.append(lead, mark, entry.line.slice(index + term.length));
+        link.append(excerpt);
+      }
+      link.onclick = () => search.close();
+      link.onpointermove = link.onfocus = () => selectResult(link, false);
+      resultList.append(link);
+    }
+    one("#status").textContent = !term ? "全部章节" : matchList.length
+      ? "找到 " + matchList.length + " 个相关章节" : "未找到匹配章节，请尝试其他关键词";
+    resultList.scrollTop = 0;
+    selectResult(resultList.firstElementChild, false);
+  }
+  function openSearch() {
+    if (menuDialog.open) menuDialog.close();
+    if (!search.open) {
+      query.value = "";
+      renderResultList();
+      search.showModal();
+    }
+    query.focus();
+    query.select();
+  }
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) one("#shortcut").textContent = "⌘ K";
+  one(".find").onclick = openSearch;
+  query.oninput = renderResultList;
+  query.onkeydown = event => {
+    if (event.isComposing || !currentResult) return;
+    if (event.key === "Enter") currentResult.click();
+    else if (event.key === "ArrowDown") selectResult(currentResult.nextElementSibling || resultList.firstElementChild);
+    else if (event.key === "ArrowUp") selectResult(currentResult.previousElementSibling || resultList.lastElementChild);
+    else return;
+    event.preventDefault();
+  };
+  addEventListener("keydown", event => {
+    if (event.isComposing || event.altKey) return;
+    if (((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") ||
+        (event.key === "/" && !search.open && !event.ctrlKey && !event.metaKey)) {
+      event.preventDefault();
+      openSearch();
+    }
+  });
+})();
+</script>
+</body>
+</html>

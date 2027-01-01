@@ -1,0 +1,18 @@
+[package]
+name = "oime-imc"
+version = "0.0.1-alpha.0"
+exclude = ["AGENTS.md"]
+edition = "2024"
+rust-version = "1.100.1"
+license = "MIT"
+description = "Zero-dependency parser and typed conversion for the Imc configuration format"
+repository = "https://github.com/zaoangod/oime-imc"
+documentation = "https://docs.rs/oime-imc"
+authors = ["jiayan <zaoangod@gmail.com>"]
+keywords = ["config", "parser", "imc"]
+categories = ["config", "parser-implementations"]
+
+# Cargo 包名使用连字符，Rust 代码通过下划线形式的 crate 名 `oime_imc` 引入。
+[lib]
+name = "oime_imc"
+path = "src/lib.rs"

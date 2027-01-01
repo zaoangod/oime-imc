@@ -1,0 +1,5 @@
+# 开发工具链与 Cargo.toml 中的最低支持版本保持一致。
+[toolchain]
+channel = "1.100.1"
+# 参与格式化和静态检查的组件。
+components = ["rustfmt", "clippy"]

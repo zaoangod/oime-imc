@@ -1,0 +1,13 @@
+# 按 Rust 2024 的语法和格式化风格处理源码。
+edition = "2024"
+style_edition = "2024"
+# 行宽是软限制；不可拆分的字符串字面量或类型名可能超过该值。
+max_width = 120
+tab_spaces = 4
+hex_literal_case = "Lower"
+# if-else、带字段的结构体变体和结构体字面量始终使用多行格式。
+single_line_if_else_max_width = 0
+struct_variant_width = 0
+struct_lit_width = 0
+# 函数调用超过此宽度时改为垂直排列参数。
+fn_call_width = 100
