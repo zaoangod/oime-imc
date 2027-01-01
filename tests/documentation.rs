@@ -1,4 +1,4 @@
-//! 验证文档中的配置、错误类型及位置，并核对离线手册与 Markdown 的内容。
+//! 验证文档中的配置、错误类型及位置，并核对语法图解、离线手册与 Markdown 的内容。
 
 use oime_imc::parse;
 
@@ -107,9 +107,10 @@ fn match_document_version_to_package() {
     for markdown in [include_str!("../README.md"), include_str!("../SYNTAX.md")] {
         assert!(markdown.contains(&format!("仓库开发版 `{version}`")));
     }
-    let html = include_str!("../SYNTAX.html");
-    assert!(html.contains(&format!(r#"<span class="version">v{version}</span>"#)));
-    assert!(html.contains(&format!("oime-imc · v{version} &nbsp;")));
+    for html in [include_str!("../SYNTAX.html"), include_str!("../SYNTAX-DIAGRAMS.html")] {
+        assert!(html.contains(&format!(r#"<span class="version">v{version}</span>"#)));
+    }
+    assert!(include_str!("../SYNTAX.html").contains(&format!("oime-imc · v{version} &nbsp;")));
 }
 
 /// 去掉手册代码块或表格单元格中的标签，并还原 HTML 实体。
@@ -127,20 +128,40 @@ fn sample_text(code: &str) -> String {
         .replace("&amp;", "&")
 }
 
+fn html_sample_list(html: &str, language: &str) -> Vec<String> {
+    let tag = format!("<code class=\"language-{language}\">");
+    html.split(&tag)
+        .skip(1)
+        .map(|sample| {
+            let code = sample.split_once("</code>").expect("HTML 代码块未闭合").0;
+            sample_text(code)
+        })
+        .collect()
+}
+
+#[test]
+fn parse_each_diagram_example() {
+    let sample_list = html_sample_list(include_str!("../SYNTAX-DIAGRAMS.html"), "imc");
+    assert!(!sample_list.is_empty(), "语法图解缺少 Imc 示例");
+    for input in sample_list {
+        parse(&input).unwrap_or_else(|error| panic!("语法图解中的示例解析失败：{error}\n{input}"));
+    }
+}
+
 #[test]
 fn compare_manual_example_and_grammar_with_markdown() {
     let markdown = include_str!("../SYNTAX.md").replace("\r\n", "\n");
     let html = include_str!("../SYNTAX.html").replace("\r\n", "\n");
     for language in ["imc", "ebnf"] {
         let fence = format!("```{language}\n");
-        let tag = format!("<code class=\"language-{language}\">");
-        let mut sample_iter = html.split(&tag).skip(1);
+        let mut sample_iter = html_sample_list(&html, language).into_iter();
         for (index, block) in markdown.split(&fence).skip(1).enumerate() {
             let markdown_text = block.split_once("\n```").expect("Markdown 代码块未闭合").0;
             let sample = sample_iter.next().expect("HTML 缺少对应代码块");
-            let code = sample.split_once("</code>").expect("HTML 代码块未闭合").0;
-            assert_eq!(sample_text(code), markdown_text, "第 {} 个 {language} 代码块不同", index + 1);
+            assert_eq!(sample, markdown_text, "第 {} 个 {language} 代码块不同", index + 1);
         }
         assert!(sample_iter.next().is_none(), "HTML 中有多余的 {language} 代码块");
     }
+    let diagram = include_str!("../SYNTAX-DIAGRAMS.html").replace("\r\n", "\n");
+    assert_eq!(html_sample_list(&diagram, "ebnf"), html_sample_list(&html, "ebnf"), "语法图解与手册的文法不同");
 }

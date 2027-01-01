@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Imc 语法图解 · oime-imc</title>
+<style>
+    :root {
+        --ink: #142849;
+        --muted: #52657e;
+        --blue: #244fb7;
+        --rule: #d6e0ed;
+        --wash: #f3f7fd;
+        --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        scroll-padding-top: 56px;
+    }
+    * { box-sizing: border-box }
+    body {
+        max-width: 1136px;
+        margin: auto;
+        padding: 0 4%;
+        color: var(--ink);
+        background: white;
+        font: 16px/1.8 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    a { color: var(--blue); text-decoration: none; text-underline-offset: .25em }
+    a:hover, a:focus-visible { text-decoration: underline }
+    header, footer, nav, .brand, .legend { display: flex; align-items: center; flex-wrap: wrap }
+    header, footer { justify-content: space-between; gap: 12px; padding: 18px 0; font-size: 14px }
+    header { border-bottom: 1px solid var(--rule) }
+    footer { color: var(--muted); padding-block: 26px }
+    .brand { gap: 10px; color: var(--ink); font-size: 19px; font-weight: 700 }
+    .brand svg { width: 30px }
+    .version { font: 13px var(--mono); color: var(--muted) }
+    .intro, section, .grammar {
+        display: grid;
+        grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+        gap: 6%;
+        align-items: center;
+        padding: 34px 0;
+    }
+    .intro { padding: 44px 0 }
+    h1, h2, p, pre { margin: 0 }
+    h1 { font-size: clamp(34px, 4.5vw, 48px); line-height: 1.3; letter-spacing: -.03em }
+    h1 span { font: bold 1.18em Georgia, serif; color: var(--blue) }
+    h2 { font-size: 24px; line-height: 1.45; font-weight: 650 }
+    h2 a { color: inherit }
+    h2 small { font: 15px var(--mono); margin-left: 12px; color: var(--muted) }
+    p { margin-top: 12px }
+    nav {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: white;
+        border-top: 2px solid var(--ink);
+        border-bottom: 1px solid var(--rule);
+        gap: 4px 26px;
+        padding: 13px 0;
+        font-size: 15px;
+        font-weight: 550;
+    }
+    nav a { white-space: nowrap }
+    section + section, footer { border-top: 1px solid var(--rule) }
+    section:target h2 a { color: var(--blue) }
+    .legend { gap: 6px 14px; margin-top: 20px; font-size: 14px; color: var(--muted) }
+    .legend span { display: inline-flex; align-items: center; gap: 6px }
+    .legend i { display: inline-block; width: 26px; height: 17px; border: 1.5px solid; border-radius: 3px }
+    .legend .literal { border-radius: 12px }
+    code { font: .925em var(--mono); color: var(--blue); overflow-wrap: anywhere }
+    pre { line-height: 1.7; tab-size: 4; white-space: pre-wrap }
+    pre code { color: inherit; font-size: 14px }
+    .sample { border-left: 2px solid #adc5ee; padding: 0 0 0 20px }
+    .sample p, .grammar p { color: var(--muted); font-size: 14px }
+    .intro pre, .grammar pre { background: var(--wash); padding: 18px 22px; border-radius: 6px }
+    .intro pre { border-top: 3px solid var(--blue) }
+    .string { color: #07695d }
+    .scalar { color: #994112 }
+    .comment { color: var(--muted) }
+    #ebnf { display: block }
+    .grammar { grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr); align-items: start; gap: 4%; padding-bottom: 0 }
+    .grammar pre { line-height: 1.45; overflow-x: auto; white-space: pre }
+    .grammar code.language-ebnf { font-size: 13px }
+    .grammar div p:first-child { margin-top: 0 }
+
+    /* 轨道沿箭头方向读取。圆角框表示字面字符，方框表示一条规则。 */
+    .rail { display: block; margin: 20px auto 0; max-width: 100%; height: auto }
+    .rail path, .track { fill: none; stroke: #536986; stroke-width: 1.8 }
+    .rail text { font: 16px system-ui, sans-serif; text-anchor: middle; fill: var(--blue) }
+    .rail rect, .rule { fill: #eef4ff; stroke: #688bd9; stroke-width: 1.4; color: #688bd9; background: #eef4ff }
+    .rail .literal rect, .literal {
+        fill: #fff4dc; stroke: #c28532; stroke-width: 1.4; color: #c28532; background: #fff4dc;
+    }
+    .rail .literal text, .symbol { font: bold 18px var(--mono); stroke: none; fill: #874108; text-anchor: middle }
+    @media (max-width: 820px) {
+        body { max-width: 680px; padding: 0 5% }
+        .intro, section, .grammar { grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 26px 0 }
+        nav { column-gap: 20px }
+        .sample { padding-left: 14px }
+        .intro pre, .grammar pre { padding: 14px }
+    }
+    @media (max-width: 555px) {
+        /* 目录换成两行时，锚点额外避开一行文字和行间距。 */
+        :root { scroll-padding-top: 87px }
+    }
+    @media (max-width: 460px) {
+        .version { display: none }
+        body { font-size: 15px }
+        .legend { column-gap: 10px; font-size: 13px }
+        .rail text { font-size: 18px }
+        .rail .literal text, .symbol { font-size: 21px }
+        #number .rail > text { font-size: 16px }
+        pre code { font-size: 13px }
+    }
+    @media print {
+        body { padding: 0; font-size: 11pt }
+        header > a:last-child, nav, footer a { display: none }
+        .intro, section { break-inside: avoid; padding: 16px 0 }
+        .rail { max-height: 145px }
+        .grammar pre { white-space: pre-wrap }
+    }
+</style>
+</head>
+<body id="top">
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+        <circle id="start" r="4.5" fill="#536986"/>
+        <path id="arrow" d="M-5 -5 5 0 -5 5Z" fill="#536986" stroke="none"/>
+        <g id="back"><use href="#arrow" transform="rotate(180)"/></g>
+        <!-- 对象和数组共用三条路径，分别表示空容器、重复项和可选的尾逗号。 -->
+        <g id="container">
+            <use href="#start" x="8" y="54"/>
+            <path class="track" d="M8 54H490 M80 54c24 0 8-40 32-40H388c24 0 8 40 32 40
+                M280 54c24 0 24 48 0 48H156c-24 0-24-48 0-48
+                M310 54c24 0 8 48 32 48H370c24 0 8-48 32-48"/>
+            <use href="#arrow" x="250" y="14"/>
+            <use href="#back" x="173" y="102"/>
+            <use href="#arrow" x="111" y="54"/>
+            <use href="#arrow" x="356" y="102"/>
+            <use href="#arrow" x="490" y="54"/>
+            <g class="literal">
+                <rect x="34" y="38" width="36" height="32" rx="16"/>
+                <rect x="430" y="38" width="36" height="32" rx="16"/>
+                <rect x="200" y="86" width="36" height="32" rx="16"/>
+                <rect x="338" y="38" width="36" height="32" rx="16"/>
+                <text class="symbol" x="218" y="107">,</text>
+                <text class="symbol" x="356" y="59">,</text>
+            </g>
+            <rect class="rule" x="166" y="37" width="104" height="34" rx="4"/>
+        </g>
+    </defs>
+</svg>
+
+<header>
+    <a class="brand" href="#top">
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+            <path fill="#234fc9" d="m2 23 16 8.4L34 23v4l-16 8.5L2 27Z"/>
+            <path fill="#5385f8" d="m2 15 16 8.4L34 15v4.5l-16 8.4-16-8.4Z"/>
+            <path fill="#3064e9" d="M1 10.8 18 1.6l17 9.2-17 9.1Z"/>
+            <path fill="#fff" d="m11 10.8 7-3.8 7 3.8-7 3.7Z"/>
+        </svg>
+        oime-imc <span class="version">v0.0.1-alpha.0</span>
+    </a>
+    <a href="SYNTAX.html">完整语法手册 →</a>
+</header>
+<main>
+    <div class="intro">
+        <div>
+            <h1><span>Imc</span> 语法图解</h1>
+            <p>Imc 是一种用键值对编写配置的文本格式。<strong>对象</strong>把相关的设置放在一起，<strong>数组</strong>按顺序列出多个值。</p>
+            <p>示例中的 <code>server</code> 对象有两个成员。<code>host</code> 指定主机名，<code>ports</code> 列出两个端口。</p>
+            <div class="legend" aria-label="读图方法">
+                <span>● 从左向右读 →</span>
+                <span>分支任选一条</span>
+                <span><i class="literal"></i>原样写入</span>
+                <span><i class="rule"></i>语法规则</span>
+                <span>↶ 沿回路重复</span>
+            </div>
+        </div>
+        <pre><code class="language-imc"><span class="comment"># app.imc</span>
+name = <span class="string">"示例服务"</span>
+enabled = <span class="scalar">true</span>
+server = {
+    host = <span class="string">'localhost'</span>,
+    ports = [<span class="scalar">80</span>, <span class="scalar">443</span>],
+}</code></pre>
+    </div>
+
+    <nav aria-label="语法目录">
+        <a href="#document">文档</a><a href="#pair">键值对</a><a href="#value">值</a>
+        <a href="#object">对象</a><a href="#array">数组</a><a href="#string">字符串</a>
+        <a href="#number">数字</a><a href="#trivia">空白与注释</a><a href="#ebnf">EBNF</a>
+    </nav>
+
+    <section id="document">
+        <div>
+            <h2><a href="#document">文档</a><small>document</small></h2>
+            <p>在 <code>.imc</code> 文件中直接写键值对，外层不加花括号。相邻的顶层键值对用换行分隔，末尾不加逗号。块注释里的换行不算分隔符。文档可以为空，最后一行可以省略换行。</p>
+            <svg class="rail" width="400" viewBox="0 0 400 124" role="img" aria-label="可以跳过全部键值对。每写一个键值对，可以结束，或换行后继续写下一个。">
+                <use href="#start" x="8" y="54"/>
+                <path d="M8 54H390 M58 54c24 0 8-40 32-40H310c24 0 8 40 32 40
+                    M294 54c24 0 24 48 0 48H106c-24 0-24-48 0-48"/>
+                <use href="#arrow" x="200" y="14"/>
+                <use href="#back" x="128" y="102"/>
+                <use href="#arrow" x="390" y="54"/>
+                <rect x="148" y="37" width="104" height="34" rx="4"/>
+                <text x="200" y="60">键值对</text>
+                <rect x="158" y="85" width="84" height="34" rx="4"/>
+                <text x="200" y="108">换行</text>
+            </svg>
+        </div>
+        <div class="sample">
+            <pre><code class="language-imc">name = <span class="string">'本地服务'</span> <span class="comment"># 服务名称</span>
+port = <span class="scalar">8080</span></code></pre>
+            <p>文件使用不带 BOM 的 UTF-8 编码。顶层键值对按书写顺序保存。图中省略了可选的<a href="#trivia">空白与注释</a>。</p>
+        </div>
+    </section>
+
+    <section id="pair">
+        <div>
+            <h2><a href="#pair">键值对</a><small>pair</small></h2>
+            <p>键、等号和值的开头必须在同一行。等号两侧可以有空格或制表符，不能插入注释。键区分大小写，在文档顶层或同一个对象内只能出现一次。</p>
+            <svg class="rail" width="400" viewBox="0 0 400 46" role="img" aria-label="依次写键、等号和值。">
+                <use href="#start" x="8" y="23"/>
+                <path d="M8 23H390"/>
+                <use href="#arrow" x="390" y="23"/>
+                <rect x="50" y="6" width="84" height="34" rx="4"/>
+                <text x="92" y="29">键</text>
+                <g class="literal">
+                    <rect x="180" y="7" width="40" height="32" rx="16"/>
+                    <text x="200" y="29">=</text>
+                </g>
+                <rect x="266" y="6" width="84" height="34" rx="4"/>
+                <text x="308" y="29">值</text>
+            </svg>
+        </div>
+        <div class="sample">
+            <pre><code class="language-imc">$schema = <span class="string">"app"</span>
+_private = <span class="scalar">true</span>
+port2 = <span class="scalar">8081</span></code></pre>
+            <p>键不加引号。首字符可以是 ASCII 字母、<code>_</code> 或 <code>$</code>，后续还可用 <code>0</code> 到 <code>9</code>。点号和连字符不能用在键名中。</p>
+        </div>
+    </section>
+
+    <section id="value">
+        <div>
+            <h2><a href="#value">值</a><small>value</small></h2>
+            <p>值可以是字符串、整数、浮点数、布尔值、对象或数组。布尔值只能写成小写的 <code>true</code> 和 <code>false</code>。字符串要加引号，<code>"true"</code> 和 <code>"42"</code> 都是字符串。Imc 没有 <code>null</code>。</p>
+            <svg class="rail" width="400" viewBox="0 0 400 254" role="img" aria-label="值可以是字符串、整数、浮点数、布尔值 true 或 false、对象、数组。">
+                <use href="#start" x="8" y="22"/>
+                <path d="M8 22H390 M36 22q24 0 24 24V208q0 24 24 24H316q24 0 24-24V46q0-24 24-24
+                    M60 40q0 24 24 24H316q24 0 24-24 M60 82q0 24 24 24H316q24 0 24-24
+                    M60 124q0 24 24 24H316q24 0 24-24 M60 166q0 24 24 24H316q24 0 24-24"/>
+                <use href="#arrow" x="390" y="22"/>
+                <rect x="132" y="5" width="136" height="34" rx="4"/>
+                <text x="200" y="28">字符串</text>
+                <rect x="132" y="47" width="136" height="34" rx="4"/>
+                <text x="200" y="70">整数</text>
+                <rect x="132" y="89" width="136" height="34" rx="4"/>
+                <text x="200" y="112">浮点数</text>
+                <rect x="132" y="131" width="136" height="34" rx="4"/>
+                <text x="200" y="154">布尔</text>
+                <rect x="132" y="173" width="136" height="34" rx="4"/>
+                <text x="200" y="196">对象</text>
+                <rect x="132" y="215" width="136" height="34" rx="4"/>
+                <text x="200" y="238">数组</text>
+            </svg>
+        </div>
+        <div class="sample">
+            <pre><code class="language-imc">name = <span class="string">"主站"</span>
+port = <span class="scalar">443</span>
+timeout = <span class="scalar">2.5</span>
+enabled = <span class="scalar">true</span>
+tls = { verify = <span class="scalar">false</span> }
+tags = [<span class="string">'api'</span>, <span class="string">'web'</span>]</code></pre>
+            <p>对象和数组都能包含其他值。沿同一路径，每进入一个对象或数组就增加一层，空容器也算一层。文档从第 0 层开始，最多嵌套 10 层。</p>
+        </div>
+    </section>
+
+    <section id="object">
+        <div>
+            <h2><a href="#object">对象</a><small>object</small></h2>
+            <p>对象用 <code>{</code> 和 <code>}</code> 包住一组键值对，按书写顺序保存。成员之间用逗号分隔，即使换行也要写逗号。最后一个成员后面可以再写一个逗号。</p>
+            <svg class="rail" width="500" viewBox="0 0 500 124" role="img" aria-label="一对花括号内可以留空，也可以写一个或多个键值对，用逗号分隔，允许尾逗号。">
+                <use href="#container"/>
+                <g class="literal">
+                    <text x="52" y="60">{</text>
+                    <text x="448" y="60">}</text>
+                </g>
+                <text x="218" y="60">键值对</text>
+            </svg>
+        </div>
+        <div class="sample">
+            <pre><code class="language-imc">primary = {
+    host = <span class="string">'localhost'</span>,
+    port = <span class="scalar">80</span>,
+}
+backup = { port = <span class="scalar">8080</span> }
+extra = {}</code></pre>
+            <p>每个对象独立检查键名。这里两个 <code>port</code> 分属不同对象，可以各自赋值。</p>
+        </div>
+    </section>
+
+    <section id="array">
+        <div>
+            <h2><a href="#array">数组</a><small>array</small></h2>
+            <p>数组用 <code>[</code> 和 <code>]</code> 包住一列有序的值。元素之间用逗号分隔，可以跨行，也允许尾逗号。<strong>同一数组的直接元素必须属于同一种类型。</strong></p>
+            <svg class="rail" width="500" viewBox="0 0 500 124" role="img" aria-label="一对方括号内可以留空，也可以写一个或多个同类型的值，用逗号分隔，允许尾逗号。">
+                <use href="#container"/>
+                <g class="literal">
+                    <text x="52" y="60">[</text>
+                    <text x="448" y="60">]</text>
+                </g>
+                <text x="218" y="60">值</text>
+            </svg>
+        </div>
+        <div class="sample">
+            <pre><code class="language-imc">ports = [<span class="scalar">80</span>, <span class="scalar">443</span>,]
+groups = [[<span class="scalar">1</span>, <span class="scalar">2</span>], [<span class="string">'a'</span>], []]</code></pre>
+            <p><code>groups</code> 的三个元素都是数组，各自检查内部类型。<code>[1, 2.0]</code> 混用了整数和浮点数，可以改成 <code>[1.0, 2.0]</code>。</p>
+        </div>
+    </section>
+
+    <section id="string">
+        <div>
+            <h2><a href="#string">字符串</a><small>string</small></h2>
+            <p>双引号内用反斜杠转义。单引号内原样保留反斜杠，遇到下一个单引号就结束。两种字符串都可以为空，都只能写在一行内。</p>
+            <svg class="rail" width="500" viewBox="0 0 500 256" role="img" aria-label="双引号内可以重复写普通字符或转义序列。单引号内可以重复写原始字符。两条路径都可以跳过内容。">
+                <use href="#start" x="8" y="54"/>
+                <path d="M8 54H490 M24 54q22 0 22 22V160q0 22 22 22H432q22 0 22-22V76q0-22 22-22
+                    M116 54c24 0 8-40 32-40H352c24 0 8 40 32 40
+                    M354 54c28 0 28 46 0 46H146c-28 0-28-46 0-46
+                    M116 182c24 0 8-40 32-40H352c24 0 8 40 32 40
+                    M330 182c28 0 28 46 0 46H170c-28 0-28-46 0-46"/>
+                <use href="#arrow" x="490" y="54"/>
+                <use href="#arrow" x="250" y="14"/>
+                <use href="#arrow" x="250" y="142"/>
+                <use href="#back" x="250" y="100"/>
+                <use href="#back" x="250" y="228"/>
+                <g class="literal">
+                    <rect x="68" y="38" width="36" height="32" rx="16"/>
+                    <text x="86" y="60">"</text>
+                    <rect x="396" y="38" width="36" height="32" rx="16"/>
+                    <text x="414" y="60">"</text>
+                    <rect x="68" y="166" width="36" height="32" rx="16"/>
+                    <text x="86" y="188">'</text>
+                    <rect x="396" y="166" width="36" height="32" rx="16"/>
+                    <text x="414" y="188">'</text>
+                </g>
+                <rect x="160" y="37" width="180" height="34" rx="4"/>
+                <text x="250" y="60">普通字符或转义</text>
+                <rect x="184" y="165" width="132" height="34" rx="4"/>
+                <text x="250" y="188">原始字符</text>
+            </svg>
+            <p>双引号字符串中的 <code>"</code> 和 <code>\</code> 必须转义。两种写法都允许直接输入制表符。其他 ASCII 控制字符（包括 DEL）只能在双引号内用转义表示。</p>
+        </div>
+        <div class="sample">
+            <pre><code class="language-imc">line = <span class="string">"甲\n乙"</span> <span class="comment"># 中间是换行</span>
+text = <span class="string">'甲\n乙'</span> <span class="comment"># 中间是 \ 和 n</span>
+path = <span class="string">'C:\data\'</span>
+icon = <span class="string">"\u661F\U0001F31F"</span> <span class="comment"># 星🌟</span></code></pre>
+            <p><code>\b</code>、<code>\t</code>、<code>\n</code>、<code>\f</code>、<code>\r</code> 依次表示退格、制表、换行、换页和回车。<code>\"</code> 表示双引号，<code>\\</code> 表示反斜杠。</p>
+            <p><code>\u</code> 后接 4 位十六进制数字，<code>\U</code> 后接 8 位。每次转义都必须表示一个 Unicode 标量值，不能使用代理项或超过 <code>U+10FFFF</code>。</p>
+        </div>
+    </section>
+
+    <section id="number">
+        <div>
+            <h2><a href="#number">数字</a><small>integer · float</small></h2>
+            <p>数字用十进制书写，可以带 <code>+</code> 或 <code>-</code>。整数部分可以是单个 <code>0</code>，多位时必须以 <code>1</code> 到 <code>9</code> 开头。写了小数点就是浮点数，点的两侧都要有数字。</p>
+            <svg class="rail" width="500" viewBox="0 0 500 126" role="img" aria-label="正负号可以省略。整数部分后可以结束，或写小数点和至少一位数字。">
+                <use href="#start" x="8" y="54"/>
+                <path d="M8 54H490 M24 54c24 0 8-40 32-40H94c24 0 8 40 32 40
+                    M24 54c24 0 8 48 32 48H94c24 0 8-48 32-48
+                    M260 54c24 0 8-40 32-40H434c24 0 8 40 32 40
+                    M442 54c22 0 22 48 0 48H348c-22 0-22-48 0-48"/>
+                <use href="#arrow" x="490" y="54"/>
+                <use href="#arrow" x="75" y="14"/>
+                <use href="#arrow" x="363" y="14"/>
+                <use href="#back" x="395" y="102"/>
+                <g class="literal">
+                    <rect x="57" y="38" width="36" height="32" rx="16"/>
+                    <text x="75" y="60">+</text>
+                    <rect x="57" y="86" width="36" height="32" rx="16"/>
+                    <text x="75" y="108">-</text>
+                    <rect x="284" y="38" width="36" height="32" rx="16"/>
+                    <text x="302" y="60">.</text>
+                </g>
+                <rect x="144" y="37" width="96" height="34" rx="4"/>
+                <text x="192" y="60">整数部分</text>
+                <rect x="357" y="37" width="76" height="34" rx="4"/>
+                <text x="395" y="60">一位数字</text>
+            </svg>
+        </div>
+        <div class="sample">
+            <pre><code class="language-imc">count = <span class="scalar">+5</span>
+rate = <span class="scalar">5.0</span>
+offset = <span class="scalar">-0.005</span>
+id = <span class="string">'007'</span></code></pre>
+            <p>每一位只能用 ASCII 数字 <code>0</code> 到 <code>9</code>。整数须在有符号 64 位整数范围内，浮点数须能解析为有限的 <code>f64</code>。</p>
+            <p><code>007</code>、<code>.5</code>、<code>5.</code> 和 <code>1e3</code> 都不合法。要保留前导零，请像 <code>id</code> 一样使用字符串。</p>
+        </div>
+    </section>
+
+    <section id="trivia">
+        <div>
+            <h2><a href="#trivia">空白与注释</a><small>trivia</small></h2>
+            <p>空白包括 ASCII 空格、水平制表符和换行（LF、CRLF 或 CR）。行注释从 <code>#</code> 持续到行尾或文件末尾。块注释从 <code>/*</code> 持续到其后的第一个 <code>*/</code>，可以跨行，不能嵌套。</p>
+            <svg class="rail" width="500" viewBox="0 0 500 102" role="img" aria-label="行注释由井号和行内剩余文本组成。块注释以斜杠星号开始，以星号斜杠结束。">
+                <use href="#start" x="8" y="23"/>
+                <path d="M8 23H490 M34 23c32 0 8 56 40 56H426c32 0 8-56 40-56"/>
+                <use href="#arrow" x="490" y="23"/>
+                <g class="literal">
+                    <rect x="84" y="7" width="52" height="32" rx="16"/>
+                    <text x="110" y="29">#</text>
+                    <rect x="84" y="63" width="52" height="32" rx="16"/>
+                    <text x="110" y="85">/*</text>
+                    <rect x="364" y="63" width="52" height="32" rx="16"/>
+                    <text x="390" y="85">*/</text>
+                </g>
+                <rect x="178" y="6" width="144" height="34" rx="4"/>
+                <text x="250" y="29">行内剩余文本</text>
+                <rect x="178" y="62" width="144" height="34" rx="4"/>
+                <text x="250" y="85">块注释正文</text>
+            </svg>
+        </div>
+        <div class="sample">
+            <pre><code class="language-imc">label = <span class="string">"端口 #1"</span>
+ports = [
+    <span class="scalar">80</span>, <span class="comment"># 默认端口</span>
+    <span class="scalar">8080</span> <span class="comment">/* 备用端口 */</span>
+]</code></pre>
+            <p>注释可以写在顶层键值对前后、容器的括号内侧或逗号两侧。行注释前要先写好所需的逗号。引号中的 <code>#</code> 和 <code>/*</code> 都是文本。</p>
+        </div>
+    </section>
+
+    <section id="ebnf">
+        <h2><a href="#ebnf">形式文法</a><small>EBNF</small></h2>
+        <div class="grammar">
+            <pre><code class="language-ebnf">document    = trivia, [ pair, { pair_end, trivia, pair }, trivia ], end_of_input ;
+pair_end    = pair_space, { block, pair_space }, [ comment ], line_break ;
+pair        = key, pair_space, "=", pair_space, value ;
+key         = key_start, { key_start | digit } ;
+key_start   = ascii_letter | "_" | "$" ;
+
+value       = string | integer | float | boolean | object | array ;
+string      = '"', { string_char | escape }, '"'
+            | "'", { raw_char }, "'" ;
+escape      = "\\", ( "b" | "t" | "n" | "f" | "r" | '"' | "\\"
+                    | "u", hex4 | "U", hex4, hex4 ) ;
+hex4        = hex_digit, hex_digit, hex_digit, hex_digit ;
+whole_part  = "0" | ( digit - "0" ), { digit } ;
+integer     = [ sign ], whole_part ;
+float       = [ sign ], whole_part, ".", digit, { digit } ;
+boolean     = "true" | "false" ;
+sign        = "+" | "-" ;
+
+object      = "{", trivia,
+              [ pair, { trivia, ",", trivia, pair }, [ trivia, "," ] ],
+              trivia, "}" ;
+array       = "[", trivia,
+              [ value, { trivia, ",", trivia, value }, [ trivia, "," ] ],
+              trivia, "]" ;
+
+pair_space  = { " " | "\t" } ;
+comment     = "#", comment_text ;
+block       = "/*", block_text, "*/" ;
+line_break  = "\n" | "\r\n" | "\r" ;
+trivia      = { " " | "\t" | line_break | comment | block } ;</code></pre>
+            <div>
+                <p>逗号连接前后两项，<code>|</code> 表示选择，<code>-</code> 表示排除。方括号内的项可省略，花括号内的项可出现零次或多次。引号内的字符按字面读取。</p>
+                <p><code>ascii_letter</code> 是 ASCII 字母，<code>digit</code> 是十进制数字，<code>hex_digit</code> 还包括 <code>A–F</code> 和 <code>a–f</code>。</p>
+                <p><code>string_char</code> 和 <code>raw_char</code> 都排除制表符以外的 ASCII 控制字符。前者还排除双引号和反斜杠，后者还排除单引号。</p>
+                <p><code>comment_text</code> 不含行末换行符，<code>block_text</code> 止于第一个结束标记之前。<code>line_break</code> 优先匹配 CRLF。<code>end_of_input</code> 表示文件末尾。</p>
+                <p>此外还需检查键名唯一性、数组元素类型、容器深度、数字与 Unicode 转义的取值范围。</p>
+            </div>
+        </div>
+    </section>
+</main>
+<footer>
+    <span>oime-imc · <a href="SYNTAX.html">完整语法手册</a> · <a href="README.md">Rust 使用指南</a></span>
+    <a href="#top">返回顶部 ↑</a>
+</footer>
+</body>
+</html>

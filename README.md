@@ -5,7 +5,7 @@
 
 `oime-imc` 将 UTF-8 编码的 Imc 配置解析为有序文档。可以按键查询、按书写顺序遍历、截取值的原文，也可以通过 `FromImc` 将配置转换为 Rust 结构体或枚举。库只依赖 Rust 标准库，禁止 `unsafe` 代码。
 
-[安装](#安装) · [快速开始](#快速开始) · [选择入口](#选择入口) · [格式速览](#格式速览) · [完整语法](SYNTAX.md) · [离线手册](SYNTAX.html) · [更新日志](CHANGELOG.md)
+[安装](#安装) · [快速开始](#快速开始) · [选择入口](#选择入口) · [格式速览](#格式速览) · [语法图解](SYNTAX-DIAGRAMS.html) · [完整语法](SYNTAX.md) · [离线手册](SYNTAX.html) · [更新日志](CHANGELOG.md)
 
 [查询文档与值](#查询文档与值) · [获取值的原文位置](#获取值的原文位置) · [映射到结构体](#映射到结构体) · [错误处理](#错误处理) · [输入与资源限制](#输入与资源限制) · [开发与验证](#开发与验证)
 
@@ -140,7 +140,7 @@ tables = [
 
 `'007'` 和 `"false"` 都是字符串。Imc 没有 `null`、日期或二进制字面量。可选字段可以直接省略。
 
-完整规则见 [SYNTAX.md](SYNTAX.md)。下载 [SYNTAX.html](SYNTAX.html) 后，用浏览器从本地打开，按 `Ctrl+K` 或 `⌘K` 搜索语法、示例和错误名。
+用浏览器打开[语法图解](SYNTAX-DIAGRAMS.html)，可以对照轨道图和示例学习 Imc。完整规则见 [SYNTAX.md](SYNTAX.md)。下载 [SYNTAX.html](SYNTAX.html) 后，用浏览器从本地打开，按 `Ctrl+K` 或 `⌘K` 搜索语法、示例和错误名。
 
 ## 查询文档与值
 
@@ -435,7 +435,7 @@ cargo clippy --all-targets -- -D warnings
 RUSTDOCFLAGS="-D warnings" cargo doc --no-deps
 ```
 
-`cargo test --all-targets` 会通过[文档集成测试](tests/documentation.rs)解析本文件和 `SYNTAX.md` 中的 `imc` 代码块，检查格式速览中的正反例，并核对语法手册中常见错误的类型和列号。测试还会比对离线手册与 `SYNTAX.md` 中的 Imc 示例和 EBNF 文法。`cargo test --doc` 同时验证源码和本文件中的 Rust 示例。
+`cargo test --all-targets` 会通过[文档集成测试](tests/documentation.rs)解析本文件和 `SYNTAX.md` 中的 `imc` 代码块，检查格式速览中的正反例，并核对语法手册中常见错误的类型和列号。测试还会解析语法图解中的示例，比对离线手册与 `SYNTAX.md` 中的 Imc 示例，并核对三份文档中的 EBNF 文法。`cargo test --doc` 同时验证源码和本文件中的 Rust 示例。
 
 ### 运行示例
 
