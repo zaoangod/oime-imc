@@ -16,14 +16,14 @@
 在项目目录中运行以下命令，从 [crates.io](https://crates.io/crates/oime-imc) 添加依赖。
 
 ```sh
-cargo add oime-imc@0.0.1-alpha.0
+cargo add oime-imc@0.0.1-alpha.1
 ```
 
 也可以直接在 `Cargo.toml` 中添加依赖。
 
 ```toml
 [dependencies]
-oime-imc = "0.0.1-alpha.0"
+oime-imc = "0.0.1-alpha.1"
 ```
 
 本库使用 Rust 2024 Edition，最低支持 Rust 1.100.1。Cargo 包名是 `oime-imc`，Rust 代码中使用 `oime_imc`。完整 API 见 [docs.rs](https://docs.rs/oime-imc)。
