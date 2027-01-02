@@ -104,9 +104,14 @@ fn check_manual_error_kind_and_position() {
 #[test]
 fn match_document_version_to_package() {
     let version = env!("CARGO_PKG_VERSION");
-    for markdown in [include_str!("../README.md"), include_str!("../SYNTAX.md")] {
-        assert!(markdown.contains(&format!("仓库开发版 `{version}`")));
+    let readme = include_str!("../README.md");
+    for example in [
+        format!("cargo add oime-imc@{version}"),
+        format!("oime-imc = \"{version}\""),
+    ] {
+        assert!(readme.lines().any(|line| line == example), "README 缺少安装示例 {example}");
     }
+    assert!(include_str!("../SYNTAX.md").contains(&format!("仓库开发版 `{version}`")));
     for html in [include_str!("../SYNTAX.html"), include_str!("../SYNTAX-DIAGRAMS.html")] {
         assert!(html.contains(&format!(r#"<span class="version">v{version}</span>"#)));
     }

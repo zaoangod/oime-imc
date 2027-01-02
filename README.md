@@ -1,5 +1,7 @@
 # oime-imc
 
+[![crates.io](https://img.shields.io/crates/v/oime-imc.svg)](https://crates.io/crates/oime-imc)
+[![docs.rs](https://docs.rs/oime-imc/badge.svg)](https://docs.rs/oime-imc)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Rust Version](https://img.shields.io/badge/Rust-1.100.1%2B-orange.svg)](https://www.rust-lang.org/)
 
@@ -11,16 +13,20 @@
 
 ## 安装
 
-本项目使用 Rust 2024 Edition，最低支持 Rust 1.100.1。Cargo 包名是 `oime-imc`，Rust 代码中使用 `oime_imc`。
+在项目目录中运行以下命令，从 [crates.io](https://crates.io/crates/oime-imc) 添加依赖。
 
-本文档和示例对应仓库开发版 `0.0.1-alpha.0`。其他版本的 API 和语法可能不同。要跟踪 `main` 分支，在应用的 `Cargo.toml` 中添加 Git 依赖。
+```sh
+cargo add oime-imc@0.0.1-alpha.0
+```
+
+也可以直接在 `Cargo.toml` 中添加依赖。
 
 ```toml
 [dependencies]
-oime-imc = { git = "https://github.com/zaoangod/oime-imc.git", branch = "main" }
+oime-imc = "0.0.1-alpha.0"
 ```
 
-若应用和本仓库位于同一父目录，可将上面的依赖改为 `oime-imc = { path = "../oime-imc" }`，直接使用本地源码。使用 crates.io 上的包时，请按所选版本的文档编写配置和调用代码。
+本库使用 Rust 2024 Edition，最低支持 Rust 1.100.1。Cargo 包名是 `oime-imc`，Rust 代码中使用 `oime_imc`。完整 API 见 [docs.rs](https://docs.rs/oime-imc)。
 
 ## 快速开始
 
